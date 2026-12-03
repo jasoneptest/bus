@@ -30,6 +30,7 @@
                         ctbBlue: '#005596',   // 城巴藍
                         nlb: '#0072CE',       // 嶼巴藍
                         gmb: '#009E49',       // 專線小巴綠
+                        mtrb: '#001F5B',      // 港鐵巴士深藍
                     }
                 }
             }
@@ -54,23 +55,8 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        /* 路線時間軸連接線 */
-        .stop-line {
+        .stop-item {
             position: relative;
-        }
-        .stop-line::before {
-            content: '';
-            position: absolute;
-            top: 34px;
-            height: 22px;
-            left: 13px;
-            width: 2.5px;
-            background-color: #cbd5e1;
-            z-index: 0;
-            pointer-events: none;
-        }
-        .stop-item:last-child .stop-line::before {
-            display: none;
         }
         /* 站點號碼圓圈紅色指示燈發光動畫 */
         @keyframes redBeaconPulse {
@@ -212,13 +198,16 @@
                     <button onclick="setOperatorFilter('GMB')" data-op="GMB" class="op-filter-btn px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-green-50 flex items-center gap-1">
                         <span class="w-2 h-2 rounded-full bg-gmb"></span><span data-i18n="op_gmb">專線小巴</span>
                     </button>
+                    <button onclick="setOperatorFilter('MTRB')" data-op="MTRB" class="op-filter-btn px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-indigo-50 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-mtrb"></span><span data-i18n="op_mtrb">港鐵巴士</span>
+                    </button>
                 </div>
 
                 <!-- 搜尋輸入框列 -->
                 <div class="bg-white px-3 py-2 border-b border-slate-200 flex items-center gap-2 shrink-0">
                     <div class="relative flex-1 flex items-center bg-slate-100 rounded-xl px-3 py-2 border border-slate-200 focus-within:border-red-500 focus-within:bg-white transition">
                         <i class="ph ph-magnifying-glass text-slate-400 text-lg mr-2"></i>
-                        <input type="text" id="route-search-input" placeholder="輸入路線號 (如 1, 82C, 914, 182, 49X) 或地點..." 
+                        <input type="text" id="route-search-input" placeholder="輸入路線號 (如 1, 82C, K12, 506, 914) 或地點..." 
                                class="bg-transparent w-full text-sm font-bold text-slate-800 placeholder-slate-400 focus:outline-none uppercase"
                                oninput="handleSearchInput(this.value)">
                         <button id="clear-search-btn" onclick="clearSearchInput()" class="hidden text-slate-400 hover:text-slate-600 p-1">
@@ -542,13 +531,14 @@
                 <div class="space-y-2 mb-4">
                     <div class="text-xs font-bold text-slate-700" data-i18n="data_source_title">官方開放數據 & hkbus.app 車費同步</div>
                     <p class="text-[11px] text-slate-500 leading-relaxed" data-i18n="data_source_desc">
-                        已串接 hkbus.app 五網合一完整路線及逐站分段車費庫，以及九巴、龍運、城巴、嶼巴與專線小巴官方實時到站 API。
+                        已串接 hkbus.app 完整路線及逐站分段車費庫，以及九巴、龍運、城巴、嶼巴、專線小巴與港鐵巴士（接駁巴士）官方實時到站 API。
                     </p>
                     <div class="bg-slate-900 text-emerald-400 font-mono text-[10px] p-2.5 rounded-xl space-y-1" id="api-status-console">
                         <div>> Fare DB: hkbus.github.io (Synced)</div>
                         <div>> KMB / LWB ETA: data.etabus.gov.hk</div>
                         <div>> Citybus ETA: rt.data.gov.hk</div>
                         <div>> NLB & GMB ETA: rt.data.gov.hk / data.etagmb.gov.hk</div>
+                        <div>> MTR Bus ETA: rt.data.gov.hk/v1/transport/mtr/bus/getSchedule</div>
                     </div>
                 </div>
 
@@ -584,7 +574,8 @@
                 op_ctb: '城巴',
                 op_nlb: '嶼巴',
                 op_gmb: '專線小巴',
-                search_placeholder: '輸入路線號 (如 1, 82C, 914, 182, 49X) 或地點...',
+                op_mtrb: '港鐵巴士',
+                search_placeholder: '輸入路線號 (如 1, 82C, K12, 506, 914) 或地點...',
                 key_clear: '清空',
                 key_hide: '收起',
                 bookmarks_title: '常用到站書籤',
@@ -621,7 +612,7 @@
                 lang_setting_label: '介面語言 / Language',
                 font_setting_label: '介面字體大小調節',
                 data_source_title: '官方開放數據 & hkbus.app 車費同步',
-                data_source_desc: '已串接 hkbus.app 五網合一完整路線及逐站分段車費庫，以及九巴、龍運、城巴、嶼巴與專線小巴官方實時到站 API。',
+                data_source_desc: '已串接 hkbus.app 完整路線及逐站分段車費庫，以及九巴、龍運、城巴、嶼巴、專線小巴與港鐵巴士（接駁巴士）官方實時到站 API。',
                 resync_btn: '重新同步車費庫',
                 done_btn: '完成',
                 special_badge: '特別班次',
@@ -655,7 +646,8 @@
                 op_ctb: 'Citybus',
                 op_nlb: 'NLB',
                 op_gmb: 'GMB',
-                search_placeholder: 'Route (e.g. 1, 82C, 914, 182) or stop...',
+                op_mtrb: 'MTR Bus',
+                search_placeholder: 'Route (e.g. 1, 82C, K12, 506) or stop...',
                 key_clear: 'Clear',
                 key_hide: 'Hide',
                 bookmarks_title: 'Saved Stop Bookmarks',
@@ -692,7 +684,7 @@
                 lang_setting_label: 'Language / 介面語言',
                 font_setting_label: 'Interface Font Size',
                 data_source_title: 'Open Data & hkbus.app Fare Sync',
-                data_source_desc: 'Connected to hkbus.app section fare database and official real-time ETA APIs for KMB, LWB, Citybus, NLB & GMB.',
+                data_source_desc: 'Connected to hkbus.app section fare database and official real-time ETA APIs for KMB, LWB, Citybus, NLB, GMB & MTR Bus.',
                 resync_btn: 'Re-sync Fares',
                 done_btn: 'Done',
                 special_badge: 'Special',
@@ -726,7 +718,8 @@
                 LWB: lang === 'en' ? 'LWB' : '龍運',
                 CTB: lang === 'en' ? 'Citybus' : '城巴',
                 NLB: lang === 'en' ? 'NLB' : '嶼巴',
-                GMB: lang === 'en' ? 'GMB' : '專線小巴'
+                GMB: lang === 'en' ? 'GMB' : '專線小巴',
+                MTRB: lang === 'en' ? 'MTR Bus' : '港鐵巴士'
             };
             return map[opCode] || opCode;
         }
@@ -854,8 +847,68 @@
                 borderCol: 'border-gmb',
                 lightBg: 'bg-emerald-50',
                 textCol: 'text-gmb'
+            },
+            MTRB: {
+                code: 'MTRB',
+                name: '港鐵巴士',
+                fullName: '港鐵巴士 / 接駁巴士 MTR Bus',
+                badgeBg: 'bg-mtrb',
+                badgeText: 'text-white',
+                headerBg: 'bg-mtrb',
+                borderCol: 'border-mtrb',
+                lightBg: 'bg-indigo-50',
+                textCol: 'text-mtrb'
             }
         };
+
+
+        // 港鐵巴士及東鐵綫接駁巴士官方路線目錄 (對接 data.gov.hk: rt.data.gov.hk/v1/transport/mtr/bus/getSchedule)
+        const MTR_BUS_CATALOG = [
+            { route: '506', bound: 'O', fare: '5.1', origin: '屯門碼頭', originEn: 'Tuen Mun Ferry Pier', dest: '兆麟', destEn: 'Siu Lun' },
+            { route: '506', bound: 'I', fare: '5.1', origin: '兆麟', originEn: 'Siu Lun', dest: '屯門碼頭', destEn: 'Tuen Mun Ferry Pier' },
+            { route: 'K12', bound: 'O', fare: '4.7', origin: '大埔墟站', originEn: 'Tai Po Market Station', dest: '八號花園', destEn: 'Eightland Gardens' },
+            { route: 'K12', bound: 'I', fare: '4.7', origin: '八號花園', originEn: 'Eightland Gardens', dest: '大埔墟站', destEn: 'Tai Po Market Station' },
+            { route: 'K14', bound: 'O', fare: '4.7', origin: '大埔超級城', originEn: 'Tai Po Mega Mall', dest: '大埔墟站', destEn: 'Tai Po Market Station', isSpecial: true },
+            { route: 'K17', bound: 'O', fare: '4.7', origin: '大埔墟站', originEn: 'Tai Po Market Station', dest: '富善', destEn: 'Fu Shin' },
+            { route: 'K17', bound: 'I', fare: '4.7', origin: '富善', originEn: 'Fu Shin', dest: '大埔墟站', destEn: 'Tai Po Market Station' },
+            { route: 'K18', bound: 'O', fare: '4.7', origin: '大埔墟站', originEn: 'Tai Po Market Station', dest: '廣福', destEn: 'Kwong Fuk' },
+            { route: 'K18', bound: 'I', fare: '4.7', origin: '廣福', originEn: 'Kwong Fuk', dest: '大埔墟站', destEn: 'Tai Po Market Station' },
+            { route: 'K51', bound: 'O', fare: '5.1', origin: '富泰', originEn: 'Fu Tai', dest: '大欖', destEn: 'Tai Lam' },
+            { route: 'K51', bound: 'I', fare: '5.1', origin: '大欖', originEn: 'Tai Lam', dest: '富泰', destEn: 'Fu Tai' },
+            { route: 'K51A', bound: 'O', fare: '5.1', origin: '富泰', originEn: 'Fu Tai', dest: '掃管笏', destEn: 'So Kwun Wat' },
+            { route: 'K51A', bound: 'I', fare: '5.1', origin: '掃管笏', originEn: 'So Kwun Wat', dest: '富泰', destEn: 'Fu Tai' },
+            { route: 'K52', bound: 'O', fare: '5.1', origin: '悅湖山莊', originEn: 'Yuet Wu Villa', dest: '龍鼓灘', destEn: 'Lung Kwu Tan' },
+            { route: 'K52', bound: 'I', fare: '5.1', origin: '龍鼓灘', originEn: 'Lung Kwu Tan', dest: '悅湖山莊', destEn: 'Yuet Wu Villa' },
+            { route: 'K52A', bound: 'O', fare: '5.1', origin: '屯門站', originEn: 'Tuen Mun Station', dest: '曾咀', destEn: 'Tsang Tsui' },
+            { route: 'K52A', bound: 'I', fare: '5.1', origin: '曾咀', originEn: 'Tsang Tsui', dest: '屯門站', destEn: 'Tuen Mun Station' },
+            { route: 'K52P', bound: 'O', fare: '5.1', origin: '龍鼓灘', originEn: 'Lung Kwu Tan', dest: '屯門站', destEn: 'Tuen Mun Station', isSpecial: true },
+            { route: 'K53', bound: 'O', fare: '5.1', origin: '屯門站', originEn: 'Tuen Mun Station', dest: '掃管笏 (循環線)', destEn: 'So Kwun Wat (Circular)' },
+            { route: 'K53S', bound: 'O', fare: '5.1', origin: '屯門站', originEn: 'Tuen Mun Station', dest: '業旺邨 (循環線)', destEn: 'Yip Wong Estate (Circular)', isSpecial: true },
+            { route: 'K54', bound: 'O', fare: '5.1', origin: '和田邨', originEn: 'Wo Tin Estate', dest: '屯門市中心 (循環線)', destEn: 'Tuen Mun Town Centre (Circular)' },
+            { route: 'K54A', bound: 'O', fare: '5.1', origin: '和田邨', originEn: 'Wo Tin Estate', dest: '兆康站 (北)', destEn: 'Siu Hong Station (North)' },
+            { route: 'K54A', bound: 'I', fare: '5.1', origin: '兆康站 (北)', originEn: 'Siu Hong Station (North)', dest: '和田邨', destEn: 'Wo Tin Estate' },
+            { route: 'K58', bound: 'O', fare: '5.1', origin: '富泰', originEn: 'Fu Tai', dest: '掃管笏', destEn: 'So Kwun Wat', isSpecial: true },
+            { route: 'K58', bound: 'I', fare: '5.1', origin: '掃管笏', originEn: 'So Kwun Wat', dest: '富泰', destEn: 'Fu Tai', isSpecial: true },
+            { route: 'K65', bound: 'O', fare: '5.1', origin: '元朗站', originEn: 'Yuen Long Station', dest: '流浮山', destEn: 'Lau Fau Shan' },
+            { route: 'K65', bound: 'I', fare: '5.1', origin: '流浮山', originEn: 'Lau Fau Shan', dest: '元朗站', destEn: 'Yuen Long Station' },
+            { route: 'K65A', bound: 'O', fare: '5.1', origin: '流浮山', originEn: 'Lau Fau Shan', dest: '天水圍站', destEn: 'Tin Shui Wai Station', isSpecial: true },
+            { route: 'K65A', bound: 'I', fare: '5.1', origin: '天水圍站', originEn: 'Tin Shui Wai Station', dest: '流浮山', destEn: 'Lau Fau Shan', isSpecial: true },
+            { route: 'K66', bound: 'O', fare: '5.1', origin: '朗屏', originEn: 'Long Ping', dest: '大棠黃泥墩村', destEn: 'Tai Tong Wong Nai Tun Tsuen' },
+            { route: 'K66', bound: 'I', fare: '5.1', origin: '大棠黃泥墩村', originEn: 'Tai Tong Wong Nai Tun Tsuen', dest: '朗屏', destEn: 'Long Ping' },
+            { route: 'K66A', bound: 'O', fare: '5.1', origin: '朗屏站', originEn: 'Long Ping Station', dest: '大棠山道', destEn: 'Tai Tong Shan Road', isSpecial: true },
+            { route: 'K66A', bound: 'I', fare: '5.1', origin: '大棠山道', originEn: 'Tai Tong Shan Road', dest: '朗屏站', destEn: 'Long Ping Station', isSpecial: true },
+            { route: 'K68', bound: 'O', fare: '5.1', origin: '元朗工業邨', originEn: 'Yuen Long Industrial Estate', dest: '元朗公園 (循環線)', destEn: 'Yuen Long Park (Circular)' },
+            { route: 'K73', bound: 'O', fare: '5.1', origin: '天恆', originEn: 'Tin Heng', dest: '元朗西', destEn: 'Yuen Long West' },
+            { route: 'K73', bound: 'I', fare: '5.1', origin: '元朗西', originEn: 'Yuen Long West', dest: '天恆', destEn: 'Tin Heng' },
+            { route: 'K74', bound: 'O', fare: '5.1', origin: '天水圍市中心', originEn: 'Tin Shui Wai Town Centre', dest: '凹頭 (循環線)', destEn: 'Au Tau (Circular)', isSpecial: true },
+            { route: 'K75A', bound: 'O', fare: '5.1', origin: '天水圍站', originEn: 'Tin Shui Wai Station', dest: '洪水橋 (循環線)', destEn: 'Hung Shui Kiu (Circular)' },
+            { route: 'K75P', bound: 'O', fare: '5.1', origin: '天瑞', originEn: 'Tin Shui', dest: '洪水橋 (循環線)', destEn: 'Hung Shui Kiu (Circular)', isSpecial: true },
+            { route: 'K75S', bound: 'O', fare: '5.1', origin: '天水圍站', originEn: 'Tin Shui Wai Station', dest: '洪福邨 (循環線)', destEn: 'Hung Fuk Estate (Circular)', isSpecial: true },
+            { route: 'K76', bound: 'O', fare: '5.1', origin: '天恆', originEn: 'Tin Heng', dest: '天水圍站', destEn: 'Tin Shui Wai Station' },
+            { route: 'K76', bound: 'I', fare: '5.1', origin: '天水圍站', originEn: 'Tin Shui Wai Station', dest: '天恆', destEn: 'Tin Heng' },
+            { route: 'K76S', bound: 'O', fare: '5.1', origin: '濕地公園路', originEn: 'Wetland Park Road', dest: '天水圍站', destEn: 'Tin Shui Wai Station', isSpecial: true },
+            { route: 'K76S', bound: 'I', fare: '5.1', origin: '天水圍站', originEn: 'Tin Shui Wai Station', dest: '濕地公園路', destEn: 'Wetland Park Road', isSpecial: true }
+        ];
 
         function isLwbRoute(routeNo) {
             return /^(A3|A4|E3|E4|S6|NA3|NA4|R3|R4|X3|X4)/.test(routeNo);
@@ -1157,7 +1210,7 @@
             expandedStopIdx: 0,
             highlightedStopIdx: -1,
             etaCache: {},
-            bookmarks: JSON.parse(localStorage.getItem('hk_transit_bookmarks_v2') || '[]').filter(b => b.operator !== 'MTRB'),
+            bookmarks: JSON.parse(localStorage.getItem('hk_transit_bookmarks_v2') || '[]'),
             savedPresets: JSON.parse(localStorage.getItem('hk_transit_saved_presets_v1') || '[]')
         };
 
@@ -1267,8 +1320,8 @@
 
                 item.co.forEach(coRaw => {
                     const coLower = coRaw.toLowerCase();
-                    if (coLower === 'mtr' || coLower === 'lrtfeeder' || coLower === 'mtrb') return;
-                    let opCode = coLower.toUpperCase();
+                    if (coLower === 'mtr') return;
+                    let opCode = (coLower === 'lrtfeeder' || coLower === 'mtrb') ? 'MTRB' : coLower.toUpperCase();
                     if (coLower === 'kmb' && isLwbRoute(routeNo)) opCode = 'LWB';
 
                     let boundCode = 'O';
@@ -1472,12 +1525,13 @@
                     });
                 }
 
-                // 4. 匯入 hkbus 補充 NLB 與 GMB
+                // 4. 匯入 hkbus 補充 NLB、GMB 與港鐵巴士 (MTRB)
                 let nlbGmbCount = 0;
                 const existingIds = new Set(mergedRoutes.map(m => m.id));
+                const addedMtrbKeys = new Set();
                 const hkRouteCounters = {};
                 (state.hkbusAllVariants || []).forEach((info, vIdx) => {
-                    if (info.operator !== 'NLB' && info.operator !== 'GMB') return;
+                    if (info.operator !== 'NLB' && info.operator !== 'GMB' && info.operator !== 'MTRB') return;
                     const op = info.operator;
                     const routeNo = info.route;
                     const bound = info.bound || 'O';
@@ -1520,6 +1574,34 @@
                         });
                     }
                     nlbGmbCount++;
+                });
+
+                mergedRoutes.forEach(m => {
+                    if (m.operator === 'MTRB') {
+                        addedMtrbKeys.add(`${m.route}_${m.bound}`);
+                    }
+                });
+                MTR_BUS_CATALOG.forEach((mb, idx) => {
+                    const key = `${mb.route}_${mb.bound}`;
+                    if (!addedMtrbKeys.has(key)) {
+                        const hkMatch = state.hkbusFareIndex[`MTRB_${mb.route}_${mb.bound}`] || state.hkbusFareIndex[`MTRB_${mb.route}_O`];
+                        mergedRoutes.push({
+                            id: `MTRB_${mb.route}_1_${mb.bound}_${idx}`,
+                            operator: 'MTRB',
+                            route: mb.route,
+                            bound: mb.bound,
+                            serviceType: '1',
+                            isSpecial: Boolean(mb.isSpecial),
+                            fare: (hkMatch && hkMatch.adult) ? hkMatch.adult : mb.fare,
+                            faresList: (hkMatch && hkMatch.faresList) ? hkMatch.faresList : [mb.fare],
+                            origin: (hkMatch && hkMatch.orig) ? hkMatch.orig : mb.origin,
+                            originEn: (hkMatch && hkMatch.origEn) ? hkMatch.origEn : mb.originEn,
+                            dest: (hkMatch && hkMatch.dest) ? hkMatch.dest : mb.dest,
+                            destEn: (hkMatch && hkMatch.destEn) ? hkMatch.destEn : mb.destEn,
+                            hkbusStopIds: hkMatch ? hkMatch.stopIds : null,
+                            stops: null
+                        });
+                    }
                 });
 
                 if (nlbGmbCount === 0) {
@@ -1708,6 +1790,27 @@
                         routeObj.stops = stops;
                         return stops;
                     }
+                } else if (routeObj.operator === 'MTRB' && (!routeObj.hkbusStopIds || routeObj.hkbusStopIds.length === 0)) {
+                    const sched = await fetchMtrBusRouteSchedule(routeObj.route, false);
+                    if (sched && Array.isArray(sched.busStop) && sched.busStop.length > 0) {
+                        const dirLetter = routeObj.bound === 'I' ? 'D' : 'U';
+                        const dirStops = sched.busStop.filter(bs => String(bs.busStopId || '').toUpperCase().includes(`-${dirLetter}`));
+                        const useList = dirStops.length > 0 ? dirStops : sched.busStop;
+                        const stops = useList.map((bs, idx) => {
+                            const stInfo = state.hkbusStopsMap[bs.busStopId] || {};
+                            return {
+                                id: bs.busStopId,
+                                seq: idx + 1,
+                                name: bs.busStopRemark || stInfo.name || `${routeObj.route} 第${idx + 1}站 (${bs.busStopId})`,
+                                nameEn: bs.busStopRemark || stInfo.nameEn || `${routeObj.route} Stop #${idx + 1} (${bs.busStopId})`,
+                                lat: stInfo.lat || null,
+                                lng: stInfo.lng || null,
+                                fare: routeObj.fare
+                            };
+                        });
+                        routeObj.stops = stops;
+                        return stops;
+                    }
                 } else if (routeObj.hkbusStopIds && Array.isArray(routeObj.hkbusStopIds)) {
                     const stops = routeObj.hkbusStopIds.map((sId, idx) => {
                         const st = state.hkbusStopsMap[sId];
@@ -1748,6 +1851,136 @@
         // ==========================================
         // 7. 實時到站時間 (ETA) 查詢引擎
         // ==========================================
+
+        // ==========================================
+        // 7B. 港鐵巴士及接駁巴士官方實時到站 API (rt.data.gov.hk/v1/transport/mtr/bus/getSchedule)
+        // ==========================================
+        const mtrBusScheduleCache = {};
+
+        async function fetchMtrBusRouteSchedule(routeName, forceRefresh = false) {
+            const normRoute = String(routeName || '').trim().toUpperCase();
+            const langParam = state.lang === 'en' ? 'en' : 'zh';
+            const cacheKey = `${normRoute}_${langParam}`;
+            const cached = mtrBusScheduleCache[cacheKey];
+            if (!forceRefresh && cached && (Date.now() - cached.ts < 12000)) {
+                return cached.data;
+            }
+            try {
+                const res = await fetch('https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        language: langParam,
+                        routeName: normRoute
+                    })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data.busStop)) {
+                        mtrBusScheduleCache[cacheKey] = { ts: Date.now(), data };
+                        return data;
+                    }
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function formatMtrBusItem(busItem, routeStatusRemark) {
+            const arrSec = parseInt(busItem.arrivalTimeInSecond, 10);
+            const depSec = parseInt(busItem.departureTimeInSecond, 10);
+            const sec = (!isNaN(arrSec) && arrSec < 100000) ? arrSec : ((!isNaN(depSec) && depSec < 100000) ? depSec : NaN);
+            const isSched = String(busItem.isScheduled) === '1';
+            const isDelayed = String(busItem.isDelayed) === '1';
+
+            let rmk = '';
+            if (busItem.busRemark) {
+                rmk = busItem.busRemark;
+            } else if (isDelayed) {
+                rmk = state.lang === 'en' ? 'Delayed' : '班次延誤';
+            } else if (isSched) {
+                rmk = state.lang === 'en' ? 'Scheduled' : '預定班次';
+            } else {
+                rmk = t('live_gps_rmk');
+            }
+
+            if (!isNaN(sec)) {
+                const mins = Math.max(0, Math.round(sec / 60));
+                const etaDate = new Date(Date.now() + sec * 1000);
+                const hh = String(etaDate.getHours()).padStart(2, '0');
+                const mm = String(etaDate.getMinutes()).padStart(2, '0');
+                return {
+                    minutes: mins === 0 ? t('arriving') : `${mins} ${t('mins')}`,
+                    numMin: mins,
+                    timeStr: `${hh}:${mm}`,
+                    remark: rmk,
+                    isLive: !isSched
+                };
+            }
+
+            const rawText = String(busItem.arrivalTimeText || busItem.departureTimeText || '').trim();
+            if (rawText) {
+                return {
+                    minutes: rawText,
+                    numMin: 0,
+                    timeStr: '--:--',
+                    remark: rmk || routeStatusRemark || t('live_gps_rmk'),
+                    isLive: !isSched
+                };
+            }
+            return null;
+        }
+
+        async function getMtrBusStopEtas(routeObj, stopIdx, forceRefresh = false) {
+            const sched = await fetchMtrBusRouteSchedule(routeObj.route, forceRefresh);
+            if (!sched || !Array.isArray(sched.busStop) || sched.busStop.length === 0) {
+                return [];
+            }
+            const stop = routeObj.stops[stopIdx];
+            const stopIdUpper = stop && stop.id ? String(stop.id).toUpperCase() : '';
+            const stopNameClean = stop && stop.name ? stop.name.replace(/\(.*?\)|（.*?）/g, '').trim() : '';
+
+            // 1. 先按 busStopId 精準配對 (如 K12-U010 / K12-D010)
+            let matchedBusStop = sched.busStop.find(bs => String(bs.busStopId || '').toUpperCase() === stopIdUpper);
+
+            // 2. 若從 hkbus 載入的 stopId 與官方 busStopId 格式不同，按方向前綴 (-U / -D) + 站序或站名配對
+            if (!matchedBusStop) {
+                const dirLetter = routeObj.bound === 'I' ? 'D' : 'U';
+                const dirStops = sched.busStop.filter(bs => {
+                    const idStr = String(bs.busStopId || '').toUpperCase();
+                    return idStr.includes(`-${dirLetter}`) || idStr.endsWith(dirLetter);
+                });
+                const candidatePool = dirStops.length > 0 ? dirStops : sched.busStop;
+
+                if (stopNameClean) {
+                    matchedBusStop = candidatePool.find(bs => {
+                        const rmk = String(bs.busStopRemark || '');
+                        return rmk && (rmk.includes(stopNameClean) || stopNameClean.includes(rmk));
+                    });
+                }
+                if (!matchedBusStop && candidatePool[stopIdx]) {
+                    matchedBusStop = candidatePool[stopIdx];
+                }
+            }
+
+            if (matchedBusStop && Array.isArray(matchedBusStop.bus) && matchedBusStop.bus.length > 0) {
+                const formatted = matchedBusStop.bus
+                    .map(b => formatMtrBusItem(b, sched.routeStatusRemark))
+                    .filter(Boolean)
+                    .slice(0, 3);
+                if (formatted.length > 0) return formatted;
+            }
+
+            if (sched.routeStatusRemark) {
+                return [{
+                    minutes: '--',
+                    timeStr: t('no_eta'),
+                    remark: sched.routeStatusRemark,
+                    isLive: false
+                }];
+            }
+            return [];
+        }
+
         async function fetchRealStopEtas(routeObj, stopIdx, forceRefresh = false) {
             const stop = routeObj.stops[stopIdx];
             if (!stop) return [];
@@ -1790,6 +2023,8 @@
                     if (res && res.data && res.data.eta) {
                         results = res.data.eta.slice(0, 3).map(d => formatEtaRecord(d.timestamp, state.lang === 'en' ? d.remarks_en : d.remarks_tc));
                     }
+                } else if (routeObj.operator === 'MTRB') {
+                    results = await getMtrBusStopEtas(routeObj, stopIdx, forceRefresh);
                 }
             } catch (e) {}
 
@@ -1946,7 +2181,7 @@
             const q = state.searchQuery;
 
             let filtered = state.routesList.filter(r => {
-                if (r.operator === 'MTRB') return false;
+                
                 const matchOp = state.operatorFilter === 'ALL' || r.operator === state.operatorFilter;
                 if (!matchOp) return false;
                 if (!q) return true;
@@ -2204,8 +2439,9 @@
                     <div id="detail-stop-card-${idx}" class="stop-item relative bg-white rounded-2xl p-3 shadow-xs border ${isHighlighted ? 'border-red-300 bg-red-50/20' : (isExpanded ? 'border-slate-300 ring-2 ring-slate-200/60' : 'border-slate-200/80')} transition">
                         <div class="stop-line flex items-center justify-between gap-2 cursor-pointer" onclick="selectDetailStop(${idx})">
                             <div class="flex items-center gap-2.5 min-w-0 flex-1 z-10">
-                                <div class="relative w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${isHighlighted ? 'stop-red-beacon text-white ring-2 ring-red-200' : (isExpanded ? op.badgeBg + ' ' + op.badgeText : 'bg-slate-100 text-slate-600 border border-slate-300')}">
-                                    ${idx + 1}
+                                <div class="relative w-7 h-7 rounded-xl flex flex-col items-center justify-center shrink-0 ${isHighlighted ? 'stop-red-beacon text-white ring-2 ring-red-200' : (isExpanded ? op.badgeBg + ' ' + op.badgeText : 'bg-slate-100 text-slate-600 border border-slate-300')}">
+                                    <i class="ph-fill ph-bus text-[11px] leading-none"></i>
+                                    <span class="text-[9px] font-black leading-none mt-0.5">${idx + 1}</span>
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5 min-w-0">
@@ -2324,7 +2560,7 @@
                 const info = state.hkbusFareIndex[normKey];
                 const parts = normKey.split('_');
                 const opCode = parts[0];
-                if (opCode === 'MTRB') continue;
+                
                 const routeNo = parts[1];
                 const bound = parts[2] || 'O';
 
@@ -2363,7 +2599,7 @@
 
             const pool = [...state.routesList, ...FALLBACK_ROUTES];
             for (const r of pool) {
-                if (!r.stops || r.operator === 'MTRB') continue;
+                if (!r.stops) continue;
                 const sIdx = r.stops.findIndex(s => s.id === stopId || (stopName && s.name === stopName));
                 if (sIdx !== -1) {
                     const uniqueKey = `${r.operator}_${r.route}_${r.bound}`;
@@ -2587,6 +2823,25 @@
                         }
                     }
                 } catch (e) {}
+
+                // 同步查詢該站港鐵巴士 (MTRB) 實時到站時間
+                const mtrbRoutesAtStop = Array.from(routeMap.values()).filter(rt => rt.operator === 'MTRB');
+                if (mtrbRoutesAtStop.length > 0) {
+                    await Promise.allSettled(mtrbRoutesAtStop.map(async (rt) => {
+                        const mockRoute = {
+                            id: rt.routeId,
+                            operator: 'MTRB',
+                            route: rt.route,
+                            bound: rt.bound,
+                            stops: [{ id: st.stopId, name: st.name }]
+                        };
+                        const etas = await getMtrBusStopEtas(mockRoute, 0, false);
+                        if (etas && etas.length > 0 && etas[0].minutes !== '--') {
+                            rt.eta1 = etas[0];
+                            if (etas[1]) rt.eta2 = etas[1];
+                        }
+                    }));
+                }
 
                 const allRoutes = Array.from(routeMap.values()).sort((a, b) =>
                     a.route.localeCompare(b.route, undefined, { numeric: true })
@@ -3518,7 +3773,7 @@
                 const info = state.hkbusFareIndex[normKey];
                 const parts = normKey.split('_');
                 const opCode = parts[0];
-                if (opCode === 'MTRB') continue;
+                
                 const routeNo = parts[1];
                 const bound = parts[2] || 'O';
 
@@ -3799,7 +4054,7 @@
                 const origKw = (normalizePlaceKeyword(originRaw) || originRaw).toUpperCase();
                 const destKw = (normalizePlaceKeyword(destRaw) || destRaw).toUpperCase();
                 const textMatches = state.routesList.filter(r => {
-                    if (r.operator === 'MTRB') return false;
+                    
                     const origStr = `${r.origin || ''} ${r.originEn || ''}`.toUpperCase();
                     const destStr = `${r.dest || ''} ${r.destEn || ''}`.toUpperCase();
                     const stopsStr = (r.stops || []).map(s => `${s.name || ''} ${s.nameEn || ''}`).join(' ').toUpperCase();
