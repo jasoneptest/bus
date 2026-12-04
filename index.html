@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>BUS</title>
+    <title>香港綜合交通到站預報 | HK Transit</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts: Noto Sans TC 與 Inter -->
@@ -96,6 +96,18 @@
             display: inline-block;
             animation: nearestGmbStopBlink 1.15s infinite ease-in-out;
         }
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            15% { transform: rotate(16deg); }
+            30% { transform: rotate(-14deg); }
+            45% { transform: rotate(10deg); }
+            60% { transform: rotate(-8deg); }
+            75% { transform: rotate(4deg); }
+        }
+        .bell-active-ring {
+            display: inline-block;
+            animation: bellRing 1.4s infinite ease-in-out;
+        }
         .keypad-btn:active {
             transform: scale(0.95);
             background-color: #e2e8f0;
@@ -149,6 +161,49 @@
             <div class="bg-slate-800/95 text-white px-4 py-2 rounded-full shadow-lg text-xs font-medium flex items-center gap-2 backdrop-blur-md">
                 <i id="toast-icon" class="ph-fill ph-check-circle text-emerald-400 text-base"></i>
                 <span id="toast-msg">已更新到站時間</span>
+            </div>
+        </div>
+
+        <!-- 落車按鈴監測狀態橫幅 -->
+        <div id="alight-watch-banner" class="hidden bg-amber-500 text-slate-950 px-3.5 py-2 text-xs font-bold flex items-center justify-between gap-2 z-40 shrink-0 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+                <i class="ph-fill ph-bell-ringing text-base shrink-0 bell-active-ring"></i>
+                <span id="alight-watch-text" class="truncate">落車提醒監測中</span>
+            </div>
+            <button onclick="clearAlightBell(true)" class="bg-black/15 hover:bg-black/25 px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 transition" data-i18n="cancel_bell_btn">
+                取消按鈴
+            </button>
+        </div>
+
+        <!-- 到達前一站落車彈出提醒視窗 -->
+        <div id="alight-alert-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl border-2 border-amber-400 text-center space-y-3.5">
+                <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto shadow-inner">
+                    <i class="ph-fill ph-bell-ringing text-4xl bell-active-ring"></i>
+                </div>
+                <div class="space-y-1">
+                    <span id="alight-alert-badge" class="inline-block text-[11px] font-black bg-red-600 text-white px-2.5 py-0.5 rounded-full">下一站落車提醒</span>
+                    <h3 id="alight-alert-title" class="font-black text-lg text-slate-900 leading-snug">即將到達目的地前一個站！</h3>
+                    <p id="alight-alert-desc" class="text-xs text-slate-600 leading-relaxed font-medium"></p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-left text-xs space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500 font-bold" id="alight-alert-prev-label">目前接近前一站：</span>
+                        <span class="font-black text-slate-800" id="alight-alert-prev-stop">--</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500 font-bold" id="alight-alert-target-label">準備落車站點：</span>
+                        <span class="font-black text-red-600" id="alight-alert-target-stop">--</span>
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button onclick="dismissAlightAlertModal(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" id="alight-alert-snooze-btn">
+                        稍後再提示
+                    </button>
+                    <button onclick="dismissAlightAlertModal(true)" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs shadow-sm transition" id="alight-alert-ok-btn">
+                        收到，準備落車
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -656,7 +711,10 @@
                 transfer_at: '轉車站',
                 total_fare: '總車費',
                 walk_nav: '步行導航',
-                nearest_stops_note: '已根據起訖點最近巴士/小巴站智能規劃以下乘車方案'
+                nearest_stops_note: '已根據起訖點最近巴士/小巴站智能規劃以下乘車方案',
+                bell_btn: '按鈴',
+                bell_active_btn: '已按鈴',
+                cancel_bell_btn: '取消按鈴'
             },
             en: {
                 app_title: 'HK Transit Live ETA',
@@ -729,7 +787,10 @@
                 transfer_at: 'Transfer at',
                 total_fare: 'Total Fare',
                 walk_nav: 'Walk Map',
-                nearest_stops_note: 'Smart options routed via nearest bus/minibus stops to your origin & destination'
+                nearest_stops_note: 'Smart options routed via nearest bus/minibus stops to your origin & destination',
+                bell_btn: 'Bell',
+                bell_active_btn: 'Alert On',
+                cancel_bell_btn: 'Cancel'
             }
         };
 
@@ -1237,6 +1298,9 @@
             expandedStopIdx: 0,
             highlightedStopIdx: -1,
             etaCache: {},
+            alightBell: null,
+            alightWatchId: null,
+            alightIntervalId: null,
             bookmarks: JSON.parse(localStorage.getItem('hk_transit_bookmarks_v2') || '[]'),
             savedPresets: JSON.parse(localStorage.getItem('hk_transit_saved_presets_v1') || '[]')
         };
@@ -2601,9 +2665,13 @@
                                     </svg>
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1.5 min-w-0">
+                                    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                                         <div class="font-bold text-sm text-slate-800 truncate">${stopDisplayName}</div>
                                         ${isExpanded ? `<a href="${mapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-[11px] text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-full font-bold transition shrink-0"><i class="ph-bold ph-person-simple-walk text-xs"></i> ${t('walk_to_stop')}</a>` : ''}
+                                        ${isExpanded ? (() => {
+                                            const isBellSet = state.alightBell && state.alightBell.routeId === routeObj.id && state.alightBell.targetStopIdx === idx;
+                                            return `<button type="button" onclick="event.stopPropagation(); toggleAlightBell('${routeObj.id}', ${idx})" aria-label="${isBellSet ? t('bell_active_btn') : t('bell_btn')}" class="inline-flex items-center justify-center ${isBellSet ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'} w-6 h-6 rounded-full transition shrink-0" title="${state.lang === 'en' ? 'Alert 1 stop before arrival' : '到達前一站彈出落車提醒'}"><i class="${isBellSet ? 'ph-fill bell-active-ring' : 'ph-bold'} ph-bell text-xs"></i></button>`;
+                                        })() : ''}
                                     </div>
                                     <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                                         <span class="font-bold text-slate-700">${t('fare_adult')} $${stopTiers.adult}</span>
@@ -4640,6 +4708,248 @@
         function toggleApiModeModal() {
             const modal = document.getElementById('api-modal');
             modal.classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // 11B. 落車按鈴與前一站自動彈出提醒系統
+        // ==========================================
+        function playAlightChime() {
+            try {
+                if (navigator.vibrate) {
+                    navigator.vibrate([300, 150, 300, 150, 500]);
+                }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const notes = [880, 1174.66];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.22);
+                    gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.22);
+                    gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + idx * 0.22 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.22 + 0.45);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + idx * 0.22);
+                    osc.stop(ctx.currentTime + idx * 0.22 + 0.48);
+                });
+            } catch (e) {}
+        }
+
+        function updateAlightWatchBanner() {
+            const banner = document.getElementById('alight-watch-banner');
+            const textEl = document.getElementById('alight-watch-text');
+            if (!banner || !textEl) return;
+            if (!state.alightBell) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const b = state.alightBell;
+            const targetName = getLocalizedText(b.targetStopName, b.targetStopNameEn);
+            const prevName = getLocalizedText(b.prevStopName, b.prevStopNameEn);
+            banner.classList.remove('hidden');
+            textEl.textContent = state.lang === 'en'
+                ? `${b.route} Alight Alert: Will pop up at "${prevName}" (1 stop before "${targetName}")`
+                : `${b.route} 落車按鈴：到達前一站「${prevName}」即彈出提醒（「${targetName}」落車）`;
+        }
+
+        function clearAlightBell(notify = false) {
+            if (state.alightWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(state.alightWatchId);
+                state.alightWatchId = null;
+            }
+            if (state.alightIntervalId !== null) {
+                clearInterval(state.alightIntervalId);
+                state.alightIntervalId = null;
+            }
+            state.alightBell = null;
+            updateAlightWatchBanner();
+            if (state.currentRouteObj) renderDetailStops();
+            if (notify) {
+                showToast(state.lang === 'en' ? 'Alighting bell cancelled' : '已取消落車按鈴提醒', false);
+            }
+        }
+
+        function triggerAlightPopup(reasonText) {
+            const b = state.alightBell;
+            if (!b || b.triggered) return;
+            b.triggered = true;
+            playAlightChime();
+
+            const badge = document.getElementById('alight-alert-badge');
+            const title = document.getElementById('alight-alert-title');
+            const desc = document.getElementById('alight-alert-desc');
+            const prevLbl = document.getElementById('alight-alert-prev-label');
+            const prevVal = document.getElementById('alight-alert-prev-stop');
+            const targetLbl = document.getElementById('alight-alert-target-label');
+            const targetVal = document.getElementById('alight-alert-target-stop');
+            const snoozeBtn = document.getElementById('alight-alert-snooze-btn');
+            const okBtn = document.getElementById('alight-alert-ok-btn');
+
+            const targetName = getLocalizedText(b.targetStopName, b.targetStopNameEn);
+            const prevName = getLocalizedText(b.prevStopName, b.prevStopNameEn);
+
+            if (badge) badge.textContent = state.lang === 'en' ? `${b.route} ALIGHTING ALERT` : `${b.route} 落車按鈴提醒`;
+            if (title) title.textContent = state.lang === 'en' ? 'Prepare to Alight at Next Stop!' : '已到達前一個站，準備落車！';
+            if (desc) desc.textContent = reasonText || (state.lang === 'en'
+                ? `You have reached "${prevName}". Please press the bus stop bell to alight at the next stop "${targetName}".`
+                : `車輛已到達前一站「${prevName}」，下一站即為您的目的地「${targetName}」，請準備按鐘落車！`);
+            if (prevLbl) prevLbl.textContent = state.lang === 'en' ? 'Previous Stop Reached:' : '目前到達前一站：';
+            if (prevVal) prevVal.textContent = prevName;
+            if (targetLbl) targetLbl.textContent = state.lang === 'en' ? 'Alight At (Next Stop):' : '下一站落車站點：';
+            if (targetVal) targetVal.textContent = targetName;
+            if (snoozeBtn) snoozeBtn.textContent = state.lang === 'en' ? 'Remind Again' : '稍後再提示';
+            if (okBtn) okBtn.textContent = state.lang === 'en' ? 'Got It' : '收到，準備落車';
+
+            const modal = document.getElementById('alight-alert-modal');
+            if (modal) modal.classList.remove('hidden');
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(state.lang === 'en' ? `${b.route} - Alight at Next Stop` : `${b.route} 下一站落車提醒`, {
+                        body: state.lang === 'en' ? `Reached ${prevName}. Next stop: ${targetName}` : `已到前一站「${prevName}」，下一站「${targetName}」請準備落車`
+                    });
+                } catch (e) {}
+            }
+        }
+
+        function dismissAlightAlertModal(stopMonitoring) {
+            const modal = document.getElementById('alight-alert-modal');
+            if (modal) modal.classList.add('hidden');
+            if (stopMonitoring) {
+                clearAlightBell(false);
+            } else if (state.alightBell) {
+                state.alightBell.triggered = false;
+                state.alightBell.snoozedUntil = Date.now() + 25000;
+            }
+        }
+
+        async function checkAlightBellProgress() {
+            const b = state.alightBell;
+            if (!b || b.triggered) return;
+            if (b.snoozedUntil && Date.now() < b.snoozedUntil) return;
+
+            // 1. 優先以實時 GPS 距離判斷是否到達「前一個站」(220米範圍內) 或已極接近目標落車站 (180米內)
+            if (state.userGPS && state.userGPS.lat && state.userGPS.lng) {
+                if (b.prevStopLat && b.prevStopLng) {
+                    const distToPrev = haversineDistance(state.userGPS.lat, state.userGPS.lng, b.prevStopLat, b.prevStopLng);
+                    if (distToPrev <= 220) {
+                        const msg = state.lang === 'en'
+                            ? `GPS detected you are within ${Math.round(distToPrev)}m of "${b.prevStopNameEn || b.prevStopName}". Next stop is "${b.targetStopNameEn || b.targetStopName}"!`
+                            : `GPS 偵測到您已接近前一站「${b.prevStopName}」（約 ${Math.round(distToPrev)} 米），下一站即為「${b.targetStopName}」，請準備落車！`;
+                        triggerAlightPopup(msg);
+                        return;
+                    }
+                }
+                if (b.targetStopLat && b.targetStopLng) {
+                    const distToTarget = haversineDistance(state.userGPS.lat, state.userGPS.lng, b.targetStopLat, b.targetStopLng);
+                    if (distToTarget <= 180) {
+                        const msg = state.lang === 'en'
+                            ? `GPS detected you are approaching "${b.targetStopNameEn || b.targetStopName}" (${Math.round(distToTarget)}m away)!`
+                            : `GPS 偵測到您已非常接近落車站「${b.targetStopName}」（約 ${Math.round(distToTarget)} 米），請立即按鐘落車！`;
+                        triggerAlightPopup(msg);
+                        return;
+                    }
+                }
+            }
+
+            // 2. 輔助以目標落車站實時 ETA 倒數判斷（當預計到站時間 <= 2 分鐘時，即約到達前一個站）
+            try {
+                const routeObj = resolveRouteByIdFlexible(b.routeId);
+                if (routeObj && routeObj.stops && routeObj.stops[b.targetStopIdx]) {
+                    const etas = await fetchRealStopEtas(routeObj, b.targetStopIdx, true);
+                    if (etas && etas.length > 0 && typeof etas[0].numMin === 'number') {
+                        if (etas[0].numMin <= 2) {
+                            const msg = state.lang === 'en'
+                                ? `Live ETA shows ${b.route} arrives at "${b.targetStopNameEn || b.targetStopName}" in ${etas[0].numMin} min (at previous stop "${b.prevStopNameEn || b.prevStopName}"). Prepare to alight!`
+                                : `實時預報顯示 ${b.route} 將於 ${etas[0].numMin} 分鐘內抵達「${b.targetStopName}」（車輛正到達前一站「${b.prevStopName}」），請準備落車！`;
+                            triggerAlightPopup(msg);
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function startAlightBellMonitor() {
+            if (state.alightWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(state.alightWatchId);
+            }
+            if (state.alightIntervalId !== null) {
+                clearInterval(state.alightIntervalId);
+            }
+
+            if (navigator.geolocation) {
+                state.alightWatchId = navigator.geolocation.watchPosition(
+                    (pos) => {
+                        state.userGPS = {
+                            lat: pos.coords.latitude,
+                            lng: pos.coords.longitude,
+                            accuracy: Math.round(pos.coords.accuracy)
+                        };
+                        checkAlightBellProgress();
+                    },
+                    () => {},
+                    { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+                );
+            }
+
+            state.alightIntervalId = setInterval(() => {
+                checkAlightBellProgress();
+            }, 8000);
+        }
+
+        function toggleAlightBell(routeId, stopIdx) {
+            if (state.alightBell && state.alightBell.routeId === routeId && state.alightBell.targetStopIdx === stopIdx) {
+                clearAlightBell(true);
+                return;
+            }
+
+            const routeObj = state.currentRouteObj || resolveRouteByIdFlexible(routeId);
+            if (!routeObj || !routeObj.stops || !routeObj.stops[stopIdx]) return;
+
+            if (stopIdx === 0) {
+                showToast(state.lang === 'en' ? 'This is the starting terminus' : '此站為起點總站，請選擇途中或終點車站設定落車按鈴', false);
+                return;
+            }
+
+            const targetStop = routeObj.stops[stopIdx];
+            const prevStop = routeObj.stops[stopIdx - 1];
+
+            if ('Notification' in window && Notification.permission === 'default') {
+                try { Notification.requestPermission(); } catch (e) {}
+            }
+
+            state.alightBell = {
+                routeId: routeObj.id,
+                route: routeObj.route,
+                operator: routeObj.operator,
+                targetStopIdx: stopIdx,
+                targetStopName: targetStop.name,
+                targetStopNameEn: targetStop.nameEn || targetStop.name,
+                targetStopLat: targetStop.lat,
+                targetStopLng: targetStop.lng,
+                prevStopIdx: stopIdx - 1,
+                prevStopName: prevStop.name,
+                prevStopNameEn: prevStop.nameEn || prevStop.name,
+                prevStopLat: prevStop.lat,
+                prevStopLng: prevStop.lng,
+                triggered: false,
+                snoozedUntil: 0
+            };
+
+            updateAlightWatchBanner();
+            startAlightBellMonitor();
+            renderDetailStops();
+
+            const prevDisplay = getLocalizedText(prevStop.name, prevStop.nameEn);
+            const targetDisplay = getLocalizedText(targetStop.name, targetStop.nameEn);
+            showToast(state.lang === 'en'
+                ? `Bell set! Will alert at "${prevDisplay}" before "${targetDisplay}"`
+                : `已設定按鈴！到達前一站「${prevDisplay}」將彈出落車提醒`);
+
+            setTimeout(() => checkAlightBellProgress(), 1200);
         }
 
         // ==========================================
