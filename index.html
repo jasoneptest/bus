@@ -71,6 +71,31 @@
             background: radial-gradient(circle at 35% 35%, #ff5a5f, #dc2626 65%, #991b1b 100%);
             animation: redBeaconPulse 1.6s infinite ease-in-out;
         }
+        /* 最近巴士/小巴站牌圖示邊緣光暈閃爍動畫（圖示本體保持實色清晰不淡化） */
+        @keyframes nearestStopBlink {
+            0%, 100% {
+                filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.95)) drop-shadow(0 0 8px rgba(239, 68, 68, 0.75));
+            }
+            50% {
+                filter: drop-shadow(0 0 0px rgba(239, 68, 68, 0));
+            }
+        }
+        @keyframes nearestGmbStopBlink {
+            0%, 100% {
+                filter: drop-shadow(0 0 3px rgba(16, 185, 129, 0.95)) drop-shadow(0 0 8px rgba(16, 185, 129, 0.75));
+            }
+            50% {
+                filter: drop-shadow(0 0 0px rgba(16, 185, 129, 0));
+            }
+        }
+        .nearest-bus-blink {
+            display: inline-block;
+            animation: nearestStopBlink 1.15s infinite ease-in-out;
+        }
+        .nearest-gmb-blink {
+            display: inline-block;
+            animation: nearestGmbStopBlink 1.15s infinite ease-in-out;
+        }
         .keypad-btn:active {
             transform: scale(0.95);
             background-color: #e2e8f0;
@@ -619,7 +644,8 @@
                 walk_to_stop: '步行前往',
                 arriving: '即將到達',
                 mins: '分鐘',
-                no_eta: '暫無班次',
+                no_eta: '沒有預定班次',
+                no_sched_eta: '沒有預定班次',
                 no_eta_rmk: '非服務時間或無實時訊號',
                 live_gps_rmk: '實時衛星定位',
                 direct_plan: '直達方案',
@@ -691,7 +717,8 @@
                 walk_to_stop: 'Walk',
                 arriving: 'Arriving',
                 mins: 'min',
-                no_eta: 'No Service',
+                no_eta: 'No Scheduled ETA',
+                no_sched_eta: 'No Scheduled ETA',
                 no_eta_rmk: 'Out of service hours or no signal',
                 live_gps_rmk: 'Live GPS',
                 direct_plan: 'Direct',
@@ -1022,7 +1049,7 @@
                     { id: 'B61E5111570D45C3', name: '黃泥頭', nameEn: 'Wong Nai Tau', lat: 22.3828, lng: 114.2178, fare: '8.3' },
                     { id: '0D51D2709B9C8644', name: '廣源邨廣柏樓', nameEn: 'Kwong Pak House', lat: 22.3815, lng: 114.2132, fare: '8.3' },
                     { id: '29980D71C7A220CE', name: '帝堡城', nameEn: 'Castello', lat: 22.3802, lng: 114.2111, fare: '8.3' },
-                    { id: '6236243D8EE5C76A', name: '小瀝源', nameEn: 'Siu Lek Yuen', lat: 22.3818, lng: 114.2085, fare: '8.3' },
+                    { id: '6236243D8EE5C76A', name: '帝逸酒店', nameEn: 'ALVA HOTEL BY ROYAL', lat: 22.3822, lng: 114.2096, fare: '8.3' },
                     { id: '13244B57E8371A40', name: '第一城站 (愉翠苑)', nameEn: 'City One Station (Yu Chui Court)', lat: 22.3825, lng: 114.2038, fare: '8.3' },
                     { id: '911F00F99A55A060', name: '置富第一城', nameEn: 'Fortune City One', lat: 22.3868, lng: 114.2035, fare: '8.3' },
                     { id: '45F809F57F56E521', name: '沙田第一城 (銀城街)', nameEn: 'City One Shatin (Ngan Shing St)', lat: 22.3885, lng: 114.2022, fare: '8.3' },
@@ -1290,6 +1317,22 @@
             return null;
         }
 
+        function formatKmbStopNames(stopId, rawTc, rawEn) {
+            if (stopId === '6236243D8EE5C76A') {
+                return { name: '帝逸酒店', nameEn: 'ALVA HOTEL BY ROYAL' };
+            }
+            let tc = String(rawTc || '').trim();
+            let en = String(rawEn || tc).trim();
+            // 九巴於 2025 年 4 月起已將小瀝源路「小瀝源」站更名為「小瀝源 (綠怡雅苑)」，統一補全顯示
+            if (/^小瀝源(\s*\([A-Z0-9]+\))?$/.test(tc)) {
+                tc = tc.replace(/^小瀝源/, '小瀝源 (綠怡雅苑)');
+            }
+            if (/^SIU LEK YUEN(\s*\([A-Z0-9]+\))?$/i.test(en)) {
+                en = en.replace(/^SIU LEK YUEN/i, 'SIU LEK YUEN (GREENHILL VILLA)');
+            }
+            return { name: tc, nameEn: en };
+        }
+
         function indexHkbusDatabase(hkbusJson) {
             if (!hkbusJson || !hkbusJson.routeList) return;
 
@@ -1297,9 +1340,10 @@
                 for (const sId in hkbusJson.stopList) {
                     const st = hkbusJson.stopList[sId];
                     if (st && st.name) {
+                        const formatted = formatKmbStopNames(sId, st.name.zh || st.name.en || sId, st.name.en || st.name.zh || sId);
                         state.hkbusStopsMap[sId] = {
-                            name: st.name.zh || st.name.en || sId,
-                            nameEn: st.name.en || st.name.zh || sId,
+                            name: formatted.name,
+                            nameEn: formatted.nameEn,
                             lat: st.location ? parseFloat(st.location.lat) : null,
                             lng: st.location ? parseFloat(st.location.lng) : null
                         };
@@ -1377,9 +1421,10 @@
 
                 if (kmbStopRes.status === 'fulfilled' && kmbStopRes.value && kmbStopRes.value.data) {
                     kmbStopRes.value.data.forEach(s => {
+                        const formatted = formatKmbStopNames(s.stop, s.name_tc, s.name_en);
                         state.kmbStopsMap[s.stop] = {
-                            name: s.name_tc,
-                            nameEn: s.name_en || s.name_tc,
+                            name: formatted.name,
+                            nameEn: formatted.nameEn,
                             lat: parseFloat(s.lat),
                             lng: parseFloat(s.long)
                         };
@@ -1693,7 +1738,8 @@
                                 try {
                                     const sRes = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop/${item.stop}`).then(r => r.json());
                                     if (sRes && sRes.data) {
-                                        info = { name: sRes.data.name_tc, nameEn: sRes.data.name_en || sRes.data.name_tc, lat: parseFloat(sRes.data.lat), lng: parseFloat(sRes.data.long) };
+                                        const formatted = formatKmbStopNames(item.stop, sRes.data.name_tc, sRes.data.name_en);
+                                        info = { name: formatted.name, nameEn: formatted.nameEn, lat: parseFloat(sRes.data.lat), lng: parseFloat(sRes.data.long) };
                                         state.kmbStopsMap[item.stop] = info;
                                     }
                                 } catch (e) {}
@@ -2003,6 +2049,25 @@
                         const filtered = res.data.filter(d => d.dir === routeObj.bound && d.eta);
                         results = filtered.slice(0, 3).map(d => formatEtaRecord(d.eta, state.lang === 'en' ? d.rmk_en : d.rmk_tc));
                     }
+                    // 若為九巴/城巴聯營線（如 680、682、N680 等），當城巴 API 暫無班次時同步查詢對應九巴同站位實時 ETA
+                    if (results.length === 0) {
+                        const kmbMate = state.routesList.find(r => r.operator === 'KMB' && r.route === routeObj.route && r.bound === routeObj.bound);
+                        if (kmbMate) {
+                            const kmbStops = await ensureRouteStopsLoaded(kmbMate);
+                            const cleanStopName = String(stop.name || '').split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
+                            const matchedKmbStop = kmbStops.find(ks => {
+                                const cleanKmb = String(ks.name || '').split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
+                                return cleanKmb && cleanStopName && (cleanKmb === cleanStopName || cleanKmb.includes(cleanStopName) || cleanStopName.includes(cleanKmb));
+                            }) || (stop.lat && stop.lng ? kmbStops.find(ks => ks.lat && ks.lng && haversineDistance(stop.lat, stop.lng, ks.lat, ks.lng) < 80) : null);
+                            if (matchedKmbStop && matchedKmbStop.id) {
+                                const kRes = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${matchedKmbStop.id}/${routeObj.route}/1`).then(r => r.json());
+                                if (kRes && kRes.data) {
+                                    const kFiltered = kRes.data.filter(d => d.dir === routeObj.bound && d.eta);
+                                    results = kFiltered.slice(0, 3).map(d => formatEtaRecord(d.eta, state.lang === 'en' ? d.rmk_en : d.rmk_tc));
+                                }
+                            }
+                        }
+                    }
                 } else if (routeObj.operator === 'NLB' && stop.id) {
                     let nlbId = routeObj.nlbRouteId || state.nlbRoutesMap[routeObj.id] || state.nlbRoutesMap[`${routeObj.route}_${routeObj.bound}`];
                     if (nlbId) {
@@ -2282,9 +2347,58 @@
             }
         }
 
-        async function openRouteDetailById(routeId, expandStopIdx = 0, fromNearby = false) {
-            const routeObj = state.routesList.find(r => r.id === routeId) || FALLBACK_ROUTES.find(r => r.id === routeId);
-            if (!routeObj) return;
+        function resolveRouteByIdFlexible(routeId) {
+            if (!routeId) return null;
+            let found = state.routesList.find(r => r.id === routeId) || FALLBACK_ROUTES.find(r => r.id === routeId);
+            if (found) return found;
+
+            // 支援比對前綴 (例如 GMB_804_1_O_0 或 GMB_804_1_O)
+            found = state.routesList.find(r => r.id.startsWith(routeId + '_') || routeId.startsWith(r.id + '_'));
+            if (found) return found;
+
+            const parts = String(routeId).split('_');
+            if (parts.length >= 2) {
+                const opCode = parts[0];
+                const routeNo = parts[1];
+                const bound = parts[3] || parts[2] || 'O';
+                found = state.routesList.find(r => r.operator === opCode && r.route === routeNo && r.bound === bound)
+                     || state.routesList.find(r => r.operator === opCode && r.route === routeNo);
+                if (found) return found;
+
+                const hkInfo = state.hkbusFareIndex[`${opCode}_${routeNo}_${bound}`] || state.hkbusFareIndex[`${opCode}_${routeNo}_O`];
+                if (hkInfo) {
+                    const built = {
+                        id: routeId,
+                        operator: opCode,
+                        route: routeNo,
+                        bound: bound,
+                        serviceType: hkInfo.serviceType || '1',
+                        fare: hkInfo.adult || '--',
+                        faresList: hkInfo.faresList || [],
+                        origin: hkInfo.orig || '',
+                        originEn: hkInfo.origEn || hkInfo.orig || '',
+                        dest: hkInfo.dest || '',
+                        destEn: hkInfo.destEn || hkInfo.dest || '',
+                        hkbusStopIds: hkInfo.stopIds || null,
+                        gtfsId: hkInfo.gtfsId || null,
+                        stops: null
+                    };
+                    state.routesList.push(built);
+                    return built;
+                }
+            }
+            return null;
+        }
+
+        async function openRouteDetailById(routeId, expandStopIdx = 0, fromNearby = false, encodedTargetStopName = '', encodedTargetStopIds = '') {
+            const routeObj = resolveRouteByIdFlexible(routeId);
+            if (!routeObj) {
+                showToast(state.lang === 'en' ? 'Route details unavailable' : '暫未能開啟此路線詳情', false);
+                return;
+            }
+
+            const targetStopName = encodedTargetStopName ? decodeURIComponent(encodedTargetStopName) : '';
+            const targetStopIds = encodedTargetStopIds ? decodeURIComponent(encodedTargetStopIds).split(',').filter(Boolean) : [];
 
             state.currentRouteObj = routeObj;
             state.expandedStopIdx = expandStopIdx;
@@ -2320,6 +2434,37 @@
 
             const updatedTiers = calcFareTiers(routeObj.fare, routeObj.operator, routeObj.route);
             updateDetailHeaderFares(updatedTiers);
+
+            // 若由「附近車站」點擊進入，依該站的 stopId 或站名精準對齊站序（避免聯營路線如城巴/九巴 680、682 站序偏移）
+            if (fromNearby && (targetStopIds.length > 0 || targetStopName)) {
+                let matchedIdx = -1;
+                if (targetStopIds.length > 0) {
+                    matchedIdx = stops.findIndex(s => targetStopIds.includes(String(s.id)));
+                }
+                if (matchedIdx === -1 && targetStopName) {
+                    const cleanTarget = targetStopName.split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
+                    matchedIdx = stops.findIndex(s => {
+                        const cleanStop = String(s.name || '').split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
+                        return cleanStop && cleanTarget && (cleanStop === cleanTarget || cleanStop.includes(cleanTarget) || cleanTarget.includes(cleanStop));
+                    });
+                }
+                if (matchedIdx === -1 && state.userGPS) {
+                    let minD = Infinity;
+                    stops.forEach((s, idx) => {
+                        if (s.lat && s.lng) {
+                            const d = haversineDistance(state.userGPS.lat, state.userGPS.lng, s.lat, s.lng);
+                            if (d < minD) {
+                                minD = d;
+                                matchedIdx = idx;
+                            }
+                        }
+                    });
+                }
+                if (matchedIdx !== -1) {
+                    state.expandedStopIdx = matchedIdx;
+                    state.highlightedStopIdx = matchedIdx;
+                }
+            }
 
             if (!fromNearby && expandStopIdx === 0 && state.userGPS) {
                 let minDist = Infinity;
@@ -2426,7 +2571,7 @@
                                         <span class="text-base font-black ${eIdx === 0 ? op.textCol : 'text-slate-700'}">
                                             ${eta.minutes}
                                         </span>
-                                        <span class="text-xs text-slate-400 font-mono">(${eta.timeStr})</span>
+                                        <span class="${eta.timeStr === t('no_eta') ? 'text-[10.5px] font-bold text-slate-400' : 'text-xs text-slate-400 font-mono'}">(${eta.timeStr})</span>
                                     </div>
                                     ${eta.remark && eta.remark !== t('live_gps_rmk') ? `<span class="text-[10px] px-2 py-0.5 rounded font-bold ${eta.isLive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${eta.remark}</span>` : ''}
                                 </div>
@@ -2436,18 +2581,18 @@
                 }
 
                 html += `
-                    <div id="detail-stop-card-${idx}" class="stop-item relative bg-white rounded-2xl p-3 shadow-xs border ${isHighlighted ? 'border-red-300 bg-red-50/20' : (isExpanded ? 'border-slate-300 ring-2 ring-slate-200/60' : 'border-slate-200/80')} transition">
+                    <div id="detail-stop-card-${idx}" class="stop-item relative bg-white rounded-2xl p-3 shadow-xs border ${isHighlighted ? (routeObj.operator === 'GMB' ? 'border-emerald-300 bg-emerald-50/25' : 'border-red-300 bg-red-50/20') : (isExpanded ? 'border-slate-300 ring-2 ring-slate-200/60' : 'border-slate-200/80')} transition">
                         <div class="stop-line flex items-center justify-between gap-2 cursor-pointer" onclick="selectDetailStop(${idx})">
                             <div class="flex items-center gap-2.5 min-w-0 flex-1 z-10">
-                                <div class="relative w-8 h-10 flex flex-col items-center justify-center shrink-0 select-none ${isHighlighted ? 'text-red-600 drop-shadow-[0_0_6px_rgba(239,68,68,0.65)]' : (isExpanded ? op.textCol : 'text-slate-600')}">
+                                <div class="relative w-8 h-10 flex flex-col items-center justify-center shrink-0 select-none ${isHighlighted ? (routeObj.operator === 'GMB' ? 'text-emerald-600 nearest-gmb-blink' : 'text-red-600 nearest-bus-blink') : (isExpanded ? op.textCol : 'text-slate-600')}">
                                     <svg viewBox="0 0 36 46" class="w-full h-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <!-- 頂部 BUS 圓形站牌 -->
-                                        <circle cx="18" cy="9.5" r="7.8" fill="${isHighlighted ? '#dc2626' : '#ffffff'}" stroke="currentColor" stroke-width="2"/>
-                                        <text x="18" y="12.2" text-anchor="middle" font-size="6.4" font-weight="900" font-family="Inter, sans-serif" fill="${isHighlighted ? '#ffffff' : 'currentColor'}">BUS</text>
+                                        <!-- 頂部 BUS / GMB 圓形站牌 -->
+                                        <circle cx="18" cy="9.5" r="7.8" fill="${isHighlighted ? (routeObj.operator === 'GMB' ? '#059669' : '#dc2626') : '#ffffff'}" stroke="currentColor" stroke-width="2"/>
+                                        <text x="18" y="12.2" text-anchor="middle" font-size="${routeObj.operator === 'GMB' ? '5.8' : '6.4'}" font-weight="900" font-family="Inter, sans-serif" fill="${isHighlighted ? '#ffffff' : 'currentColor'}">${routeObj.operator === 'GMB' ? 'GMB' : 'BUS'}</text>
                                         <!-- 上段站柱 -->
                                         <line x1="18" y1="17.3" x2="18" y2="20" stroke="currentColor" stroke-width="2.2"/>
                                         <!-- 站牌資訊框（內嵌站序編號） -->
-                                        <rect x="8.5" y="19.5" width="19" height="15.5" rx="2.2" fill="${isHighlighted ? '#fef2f2' : '#ffffff'}" stroke="currentColor" stroke-width="2"/>
+                                        <rect x="8.5" y="19.5" width="19" height="15.5" rx="2.2" fill="${isHighlighted ? (routeObj.operator === 'GMB' ? '#ecfdf5' : '#fef2f2') : '#ffffff'}" stroke="currentColor" stroke-width="2"/>
                                         <line x1="7" y1="20.2" x2="29" y2="20.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                         <text x="18" y="30.8" text-anchor="middle" font-size="10.5" font-weight="900" font-family="Inter, sans-serif" fill="currentColor">${idx + 1}</text>
                                         <!-- 下段站柱與底座 -->
@@ -2564,6 +2709,22 @@
             );
         }
 
+        function isExcludedRouteAtStop(stopName, routeNo, stopId = '') {
+            const sName = String(stopName || '');
+            const rNo = String(routeNo || '').toUpperCase();
+            const sId = String(stopId || '').toUpperCase();
+            // 源康街, 小瀝源路 內街站位並不設 680 / 682 / N680 停站（該等路線僅停靠小瀝源路「帝逸酒店」）
+            if (sName.includes('源康街') && (rNo === '680' || rNo === '682' || rNo === 'N680')) {
+                return true;
+            }
+            // 84M 經牛皮沙街及沙田圍路，不停靠「小瀝源 (綠怡雅苑)」
+            if ((sName.includes('綠怡雅苑') || /^小瀝源(\s*\(|$)/.test(sName.trim())) && rNo === '84M') {
+                return true;
+            }
+
+            return false;
+        }
+
         function getRoutesPassingStop(stopId, stopName) {
             const matched = [];
             const seen = new Set();
@@ -2572,13 +2733,18 @@
                 const info = state.hkbusFareIndex[normKey];
                 const parts = normKey.split('_');
                 const opCode = parts[0];
-                
                 const routeNo = parts[1];
                 const bound = parts[2] || 'O';
 
+                if (isExcludedRouteAtStop(stopName, routeNo, stopId)) continue;
+
                 let stopIdx = -1;
                 if (info.stopsMap) {
-                    for (const coKey in info.stopsMap) {
+                    // 僅比對該營辦商自己所屬的站位陣列，避免城巴與九巴站位 ID 交叉重複
+                    const expectedCoKeys = opCode === 'MTRB'
+                        ? ['lrtfeeder', 'mtrb', 'mtr']
+                        : (opCode === 'LWB' ? ['kmb', 'lwb'] : [opCode.toLowerCase()]);
+                    for (const coKey of expectedCoKeys) {
                         const arr = info.stopsMap[coKey];
                         if (Array.isArray(arr)) {
                             const idx = arr.indexOf(stopId);
@@ -2588,6 +2754,13 @@
                             }
                         }
                     }
+                    // 若無對應鍵值，僅當該路線為單一營辦商時才後備比對
+                    if (stopIdx === -1 && Object.keys(info.stopsMap).length === 1) {
+                        const onlyArr = Object.values(info.stopsMap)[0];
+                        if (Array.isArray(onlyArr)) {
+                            stopIdx = onlyArr.indexOf(stopId);
+                        }
+                    }
                 }
 
                 if (stopIdx !== -1) {
@@ -2595,13 +2768,14 @@
                     if (!seen.has(uniqueKey)) {
                         seen.add(uniqueKey);
                         const fareVal = (info.faresList && info.faresList[stopIdx]) ? info.faresList[stopIdx] : info.adult;
+                        const matchedRouteObj = resolveMatchingRouteObj(opCode, routeNo, bound);
                         matched.push({
-                            routeId: `${opCode}_${routeNo}_1_${bound}`,
+                            routeId: matchedRouteObj ? matchedRouteObj.id : `${opCode}_${routeNo}_1_${bound}`,
                             operator: opCode,
                             route: routeNo,
                             bound: bound,
-                            dest: info.dest || '',
-                            destEn: info.destEn || info.dest || '',
+                            dest: (matchedRouteObj && matchedRouteObj.dest) || info.dest || '',
+                            destEn: (matchedRouteObj && matchedRouteObj.destEn) || info.destEn || info.dest || '',
                             stopIdx: stopIdx,
                             fare: fareVal
                         });
@@ -2612,7 +2786,8 @@
             const pool = [...state.routesList, ...FALLBACK_ROUTES];
             for (const r of pool) {
                 if (!r.stops) continue;
-                const sIdx = r.stops.findIndex(s => s.id === stopId || (stopName && s.name === stopName));
+                if (isExcludedRouteAtStop(stopName, r.route, stopId)) continue;
+                const sIdx = r.stops.findIndex(s => s.id === stopId);
                 if (sIdx !== -1) {
                     const uniqueKey = `${r.operator}_${r.route}_${r.bound}`;
                     if (!seen.has(uniqueKey)) {
@@ -2638,6 +2813,38 @@
         function findNearbyStopsFromCoord(lat, lng, radius) {
             let nearbyStopsList = [];
             const addedStopIds = new Set();
+            const mergedByNameGroup = new Map();
+
+            const pushOrMergeStop = (stopId, s, dist) => {
+                const baseName = String(s.name || '').replace(/\s*\([A-Z0-9]+\)\s*$/i, '').trim();
+                // 同一巴士站的多個分柱（如小瀝源路「帝逸酒店」各線站柱）距離在 160m 內時合併顯示為同一站位，避免重複顯示
+                const existing = mergedByNameGroup.get(baseName);
+                if (existing && Math.abs(existing.distance - Math.round(dist)) <= 160 && haversineDistance(existing.lat, existing.lng, s.lat, s.lng) <= 160) {
+                    if (!existing.allStopIds.includes(stopId)) {
+                        existing.allStopIds.push(stopId);
+                    }
+                    if (Math.round(dist) < existing.distance) {
+                        existing.distance = Math.round(dist);
+                        existing.stopId = stopId;
+                        existing.lat = s.lat;
+                        existing.lng = s.lng;
+                    }
+                    return;
+                }
+                const entry = {
+                    stopId,
+                    allStopIds: [stopId],
+                    name: s.name,
+                    nameEn: s.nameEn || s.name,
+                    lat: s.lat,
+                    lng: s.lng,
+                    distance: Math.round(dist)
+                };
+                nearbyStopsList.push(entry);
+                if (baseName) {
+                    mergedByNameGroup.set(baseName, entry);
+                }
+            };
 
             for (const stopId in state.kmbStopsMap) {
                 const s = state.kmbStopsMap[stopId];
@@ -2645,14 +2852,7 @@
                     const dist = haversineDistance(lat, lng, s.lat, s.lng);
                     if (dist <= radius) {
                         addedStopIds.add(stopId);
-                        nearbyStopsList.push({
-                            stopId,
-                            name: s.name,
-                            nameEn: s.nameEn || s.name,
-                            lat: s.lat,
-                            lng: s.lng,
-                            distance: Math.round(dist)
-                        });
+                        pushOrMergeStop(stopId, s, dist);
                     }
                 }
             }
@@ -2664,14 +2864,7 @@
                     const dist = haversineDistance(lat, lng, s.lat, s.lng);
                     if (dist <= radius) {
                         addedStopIds.add(stopId);
-                        nearbyStopsList.push({
-                            stopId,
-                            name: s.name,
-                            nameEn: s.nameEn || s.name,
-                            lat: s.lat,
-                            lng: s.lng,
-                            distance: Math.round(dist)
-                        });
+                        pushOrMergeStop(stopId, s, dist);
                     }
                 }
             }
@@ -2714,14 +2907,7 @@
                         const dist = haversineDistance(lat, lng, s.lat, s.lng);
                         if (dist <= radius) {
                             addedStopIds.add(s.id);
-                            nearbyStopsList.push({
-                                stopId: s.id,
-                                name: s.name,
-                                nameEn: s.nameEn || s.name,
-                                lat: s.lat,
-                                lng: s.lng,
-                                distance: Math.round(dist)
-                            });
+                            pushOrMergeStop(s.id, s, dist);
                         }
                     }
                 });
@@ -2760,24 +2946,39 @@
                 return;
             }
 
-            const topStops = nearbyStopsList.slice(0, 12);
-            let html = `
-                <div class="text-xs font-bold text-slate-500 px-1 flex items-center justify-between">
-                    <span>${state.lang === 'en' ? `Found ${nearbyStopsList.length} stops within ${radius}m (Nearest ${topStops.length})` : `半徑 ${radius}m 內共找到 ${nearbyStopsList.length} 個車站 (顯示最近 ${topStops.length} 個)`}</span>
-                </div>
-            `;
+            const candidateStops = nearbyStopsList.slice(0, 35);
+            let cardsHtml = '';
+            let validStopCount = 0;
+            const shownRouteKeysAtCloserStops = new Set();
 
-            for (const st of topStops) {
+            for (const st of candidateStops) {
+                if (validStopCount >= 12) break;
                 const mapsWalkUrl = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${st.lat},${st.lng}&travelmode=walking`;
                 const routeMap = new Map();
 
-                const staticRoutes = getRoutesPassingStop(st.stopId, st.name);
-                if (st.nlbDirect) {
-                    staticRoutes.push(st.nlbDirect);
+                const stopIdsToQuery = (st.allStopIds && st.allStopIds.length > 0) ? st.allStopIds : [st.stopId];
+                for (const qStopId of stopIdsToQuery) {
+                    const staticRoutes = getRoutesPassingStop(qStopId, st.name);
+                    staticRoutes.forEach(sr => {
+                        if (isExcludedRouteAtStop(st.name, sr.route, qStopId)) return;
+                        const key = `${sr.operator}_${sr.route}_${sr.bound}`;
+                        routeMap.set(key, {
+                            routeId: sr.routeId,
+                            operator: sr.operator,
+                            route: sr.route,
+                            bound: sr.bound,
+                            dest: sr.dest,
+                            destEn: sr.destEn || sr.dest,
+                            stopIdx: sr.stopIdx,
+                            fare: sr.fare,
+                            eta1: null,
+                            eta2: null
+                        });
+                    });
                 }
-                staticRoutes.forEach(sr => {
-                    const key = `${sr.operator}_${sr.route}_${sr.bound}`;
-                    routeMap.set(key, {
+                if (st.nlbDirect && !isExcludedRouteAtStop(st.name, st.nlbDirect.route)) {
+                    const sr = st.nlbDirect;
+                    routeMap.set(`${sr.operator}_${sr.route}_${sr.bound}`, {
                         routeId: sr.routeId,
                         operator: sr.operator,
                         route: sr.route,
@@ -2789,13 +2990,23 @@
                         eta1: null,
                         eta2: null
                     });
-                });
+                }
 
                 try {
-                    const etaRes = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${st.stopId}`).then(r => r.json());
+                    const etaResponses = await Promise.allSettled(
+                        stopIdsToQuery.map(qId => fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${qId}`).then(r => r.json()))
+                    );
+                    const combinedEtaData = [];
+                    etaResponses.forEach(res => {
+                        if (res.status === 'fulfilled' && res.value && Array.isArray(res.value.data)) {
+                            combinedEtaData.push(...res.value.data);
+                        }
+                    });
+                    const etaRes = { data: combinedEtaData };
                     if (etaRes && etaRes.data && etaRes.data.length > 0) {
                         const grouped = {};
                         etaRes.data.forEach(item => {
+                            if (isExcludedRouteAtStop(st.name, item.route, st.stopId)) return;
                             const svc = String(item.service_type || '1');
                             const key = svc === '1' ? `${item.route}_${item.dir}` : `${item.route}_${item.dir}_S${svc}`;
                             if (!grouped[key]) grouped[key] = [];
@@ -2805,6 +3016,7 @@
                         for (const k in grouped) {
                             const items = grouped[k];
                             const [rNo, dir] = k.split('_');
+                            if (isExcludedRouteAtStop(st.name, rNo, st.stopId)) continue;
                             const opCode = isLwbRoute(rNo) ? 'LWB' : 'KMB';
                             const mapKey = `${opCode}_${rNo}_${dir}`;
                             const firstValid = items[0];
@@ -2836,82 +3048,157 @@
                     }
                 } catch (e) {}
 
-                // 同步查詢該站港鐵巴士 (MTRB) 實時到站時間
-                const mtrbRoutesAtStop = Array.from(routeMap.values()).filter(rt => rt.operator === 'MTRB');
-                if (mtrbRoutesAtStop.length > 0) {
-                    await Promise.allSettled(mtrbRoutesAtStop.map(async (rt) => {
-                        const mockRoute = {
-                            id: rt.routeId,
-                            operator: 'MTRB',
-                            route: rt.route,
-                            bound: rt.bound,
-                            stops: [{ id: st.stopId, name: st.name }]
-                        };
-                        const etas = await getMtrBusStopEtas(mockRoute, 0, false);
-                        if (etas && etas.length > 0 && etas[0].minutes !== '--') {
-                            rt.eta1 = etas[0];
-                            if (etas[1]) rt.eta2 = etas[1];
+                // 同步查詢該站港鐵巴士 (MTRB)、專線小巴 (GMB) 與嶼巴 (NLB) 實時到站時間
+                const extraEtaRoutes = Array.from(routeMap.values()).filter(rt => rt.operator === 'MTRB' || rt.operator === 'GMB' || rt.operator === 'NLB');
+                if (extraEtaRoutes.length > 0) {
+                    await Promise.allSettled(extraEtaRoutes.map(async (rt) => {
+                        if (rt.operator === 'MTRB') {
+                            const mockRoute = {
+                                id: rt.routeId,
+                                operator: 'MTRB',
+                                route: rt.route,
+                                bound: rt.bound,
+                                stops: [{ id: st.stopId, name: st.name }]
+                            };
+                            const etas = await getMtrBusStopEtas(mockRoute, 0, false);
+                            if (etas && etas.length > 0 && etas[0].minutes !== '--') {
+                                rt.eta1 = etas[0];
+                                if (etas[1]) rt.eta2 = etas[1];
+                            }
+                        } else if (rt.operator === 'GMB') {
+                            const rObj = resolveRouteByIdFlexible(rt.routeId);
+                            if (rObj && rObj.gtfsId) {
+                                const dirSeq = rt.bound === 'O' ? 1 : 2;
+                                const gRes = await fetch(`https://data.etagmb.gov.hk/eta/route-stop/${rObj.gtfsId}/${dirSeq}/${(rt.stopIdx || 0) + 1}`).then(r => r.json());
+                                if (gRes && gRes.data && Array.isArray(gRes.data.eta) && gRes.data.eta.length > 0) {
+                                    rt.eta1 = formatEtaRecord(gRes.data.eta[0].timestamp, state.lang === 'en' ? gRes.data.eta[0].remarks_en : gRes.data.eta[0].remarks_tc);
+                                    if (gRes.data.eta[1]) {
+                                        rt.eta2 = formatEtaRecord(gRes.data.eta[1].timestamp, state.lang === 'en' ? gRes.data.eta[1].remarks_en : gRes.data.eta[1].remarks_tc);
+                                    }
+                                }
+                            }
+                        } else if (rt.operator === 'NLB') {
+                            const rObj = resolveRouteByIdFlexible(rt.routeId);
+                            const nlbId = (rObj && rObj.nlbRouteId) || state.nlbRoutesMap[rt.routeId] || state.nlbRoutesMap[`${rt.route}_${rt.bound}`];
+                            if (nlbId) {
+                                const nRes = await fetchNlbJson(`stop.php?action=estimatedArrivals&routeId=${encodeURIComponent(nlbId)}&stopId=${encodeURIComponent(st.stopId)}&language=${state.lang === 'en' ? 'en' : 'zh'}`);
+                                const etaArr = (nRes && Array.isArray(nRes.estimatedArrivals)) ? nRes.estimatedArrivals : [];
+                                if (etaArr.length > 0) {
+                                    rt.eta1 = formatEtaRecord(etaArr[0].estimatedArrivalTime, etaArr[0].routeVariantName || t('live_gps_rmk'));
+                                    if (etaArr[1]) {
+                                        rt.eta2 = formatEtaRecord(etaArr[1].estimatedArrivalTime, etaArr[1].routeVariantName || t('live_gps_rmk'));
+                                    }
+                                }
+                            }
                         }
                     }));
                 }
 
-                const allRoutes = Array.from(routeMap.values()).sort((a, b) =>
-                    a.route.localeCompare(b.route, undefined, { numeric: true })
-                );
-
-                let stopRoutesHtml = '';
-                if (allRoutes.length > 0) {
-                    stopRoutesHtml = allRoutes.map(rt => {
-                        const op = OPERATORS[rt.operator] || OPERATORS.KMB;
-                        const tiers = calcFareTiers(rt.fare, rt.operator, rt.route);
-                        const etaMain = rt.eta1 ? rt.eta1.minutes : (state.lang === 'en' ? 'View' : '查看班次');
-                        const etaSub = rt.eta2 ? (state.lang === 'en' ? `Next ${rt.eta2.minutes}` : `下班 ${rt.eta2.minutes}`) : (rt.eta1 ? rt.eta1.timeStr : '');
-
-                        const routeObj = state.routesList.find(r => r.operator === rt.operator && r.route === rt.route && r.bound === rt.bound);
-                        const originText = (routeObj && routeObj.origin) ? `${t('from_origin')} ${getLocalizedText(routeObj.origin, routeObj.originEn)}` : opDisplayName(rt.operator);
-                        return `
-                            <div onclick="openRouteDetailById('${rt.routeId}', ${rt.stopIdx || 0}, true)" 
-                                 class="flex items-center justify-between px-3 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 rounded-xl cursor-pointer transition border border-slate-200/80">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-16 shrink-0 flex flex-col items-center">
-                                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-t-md w-full text-center ${op.badgeBg} ${op.badgeText}">
-                                            ${opDisplayName(rt.operator)}
-                                        </span>
-                                        <div class="w-full text-center py-1 bg-slate-100 border border-t-0 border-slate-200 rounded-b-md font-black text-lg text-slate-800 tracking-tight">
-                                            ${rt.route}
-                                        </div>
-                                    </div>
-
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-xs text-slate-400 font-medium">${t('to_dir')}</span>
-                                            <span class="font-bold text-slate-800 text-base truncate">${getLocalizedText(rt.dest, rt.destEn) || '總站'}</span>
-                                        </div>
-                                        <div class="text-xs text-slate-500 truncate mt-0.5">
-                                            ${originText} • $${tiers.adult}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center gap-2 shrink-0 ml-2">
-                                    <div class="text-right">
-                                        <div class="text-sm font-black ${rt.eta1 ? op.textCol : 'text-slate-700'}">${etaMain}</div>
-                                        <div class="text-[10px] text-slate-400">${etaSub}</div>
-                                    </div>
-                                    <i class="ph-bold ph-caret-right text-slate-300 text-base"></i>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-                } else {
-                    stopRoutesHtml = `<div class="text-xs text-slate-400 py-2 px-3 bg-slate-50 rounded-xl">${state.lang === 'en' ? 'No route records at this stop' : '此站點暫無已登記路線資料'}</div>`;
+                // 合併同站同路線同方向的聯營班次（例如九巴 + 城巴 680 / 682 / N680），避免同一車站重複出現 2 次，並精準對齊該站站序
+                const mergedByRouteDir = new Map();
+                for (const rt of routeMap.values()) {
+                    const normDest = String(rt.dest || '').replace(/\(.*?\)|（.*?）/g, '').trim();
+                    const mergeKey = `${rt.route}_${rt.bound}_${normDest.slice(0, 2)}`;
+                    const existing = mergedByRouteDir.get(mergeKey);
+                    if (!existing) {
+                        mergedByRouteDir.set(mergeKey, {
+                            ...rt,
+                            operators: [rt.operator]
+                        });
+                    } else {
+                        if (!existing.operators.includes(rt.operator)) {
+                            existing.operators.push(rt.operator);
+                        }
+                        // 優先選用已有實時 ETA 數據或九巴作為主點擊詳情，並保留其對應此站的正確 stopIdx
+                        const rtHasEta = Boolean(rt.eta1);
+                        const exHasEta = Boolean(existing.eta1);
+                        if ((rtHasEta && !exHasEta) || (rt.operator === 'KMB' && existing.operator !== 'KMB' && (rtHasEta || !exHasEta))) {
+                            existing.routeId = rt.routeId;
+                            existing.operator = rt.operator;
+                            existing.stopIdx = rt.stopIdx;
+                            if (rt.dest) existing.dest = rt.dest;
+                            if (rt.destEn) existing.destEn = rt.destEn;
+                        }
+                        const candidateEtas = [existing.eta1, existing.eta2, rt.eta1, rt.eta2]
+                            .filter(Boolean)
+                            .sort((a, b) => (a.numMin ?? 999) - (b.numMin ?? 999));
+                        existing.eta1 = candidateEtas[0] || null;
+                        existing.eta2 = candidateEtas[1] || null;
+                    }
                 }
 
-                html += `
+                // 僅保留現時有班次（有實時/預定 ETA）的路線；若車站完全沒有班次則不顯示該車站
+                const allRoutes = Array.from(mergedByRouteDir.values())
+                    .filter(rt => {
+                        const rKey = `${rt.operator}_${rt.route}_${rt.bound}`;
+                        return !shownRouteKeysAtCloserStops.has(rKey);
+                    })
+                    .sort((a, b) =>
+                        a.route.localeCompare(b.route, undefined, { numeric: true })
+                    );
+
+                if (allRoutes.length === 0) {
+                    continue;
+                }
+
+                validStopCount++;
+                const stopRoutesHtml = allRoutes.map(rt => {
+                    const isJoint = rt.operators && rt.operators.length > 1;
+                    const op = OPERATORS[rt.operator] || OPERATORS.KMB;
+                    const badgeClass = isJoint ? 'bg-gradient-to-r from-kmb to-ctb text-slate-900' : `${op.badgeBg} ${op.badgeText}`;
+                    const opLabel = isJoint
+                        ? rt.operators.map(o => opDisplayName(o)).join('/')
+                        : opDisplayName(rt.operator);
+                    const rKey = `${rt.operator}_${rt.route}_${rt.bound}`;
+                    shownRouteKeysAtCloserStops.add(rKey);
+                    const tiers = calcFareTiers(rt.fare, rt.operator, rt.route);
+                    const etaMain = rt.eta1 ? rt.eta1.minutes : t('no_sched_eta');
+                    const etaSub = rt.eta2 ? (state.lang === 'en' ? `Next ${rt.eta2.minutes}` : `下班 ${rt.eta2.minutes}`) : (rt.eta1 ? rt.eta1.timeStr : '');
+
+                    const routeObj = state.routesList.find(r => r.operator === rt.operator && r.route === rt.route && r.bound === rt.bound);
+                    const originText = (routeObj && routeObj.origin) ? `${t('from_origin')} ${getLocalizedText(routeObj.origin, routeObj.originEn)}` : opLabel;
+                    return `
+                        <div onclick="openRouteDetailById('${rt.routeId}', ${rt.stopIdx || 0}, true, '${encodeURIComponent(st.name)}', '${encodeURIComponent((st.allStopIds || [st.stopId]).join(','))}')" 
+                             class="flex items-center justify-between px-3 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 rounded-xl cursor-pointer transition border border-slate-200/80">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-16 shrink-0 flex flex-col items-center">
+                                    <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-t-md w-full text-center truncate ${badgeClass}">
+                                        ${opLabel}
+                                    </span>
+                                    <div class="w-full text-center py-1 bg-slate-100 border border-t-0 border-slate-200 rounded-b-md font-black text-lg text-slate-800 tracking-tight">
+                                        ${rt.route}
+                                    </div>
+                                </div>
+
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs text-slate-400 font-medium">${t('to_dir')}</span>
+                                        <span class="font-bold text-slate-800 text-base truncate">${getLocalizedText(rt.dest, rt.destEn) || '總站'}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 truncate mt-0.5">
+                                        ${originText} • $${tiers.adult}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0 ml-2">
+                                <div class="text-right">
+                                    <div class="${rt.eta1 ? `text-sm font-black ${op.textCol}` : 'text-[10.5px] font-bold text-slate-500'}">${etaMain}</div>
+                                    <div class="text-[10px] text-slate-400">${etaSub}</div>
+                                </div>
+                                <i class="ph-bold ph-caret-right text-slate-300 text-base"></i>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                cardsHtml += `
                     <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200">
                         <div class="flex items-center justify-between mb-2.5 gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <i class="ph-fill ph-map-pin text-red-500 text-base shrink-0"></i>
+                                ${allRoutes.every(rt => rt.operator === 'GMB')
+                                    ? '<i class="ph-fill ph-map-pin text-emerald-600 text-base shrink-0"></i>'
+                                    : '<i class="ph-fill ph-map-pin text-red-600 text-base shrink-0"></i>'}
                                 <h3 class="font-bold text-sm text-slate-800 truncate">${getLocalizedText(st.name, st.nameEn)}</h3>
                                 <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded shrink-0">${state.lang === 'en' ? `${allRoutes.length} ${allRoutes.length === 1 ? 'route' : 'routes'}` : `${allRoutes.length}條線`}</span>
                             </div>
@@ -2927,7 +3214,12 @@
                 `;
             }
 
-            container.innerHTML = html;
+            const headerHtml = `
+                <div class="text-xs font-bold text-slate-500 px-1 flex items-center justify-between">
+                    <span>${state.lang === 'en' ? `Showing nearest ${validStopCount} active stops within ${radius}m` : `半徑 ${radius}m 內顯示最近 ${validStopCount} 個有路線車站`}</span>
+                </div>
+            `;
+            container.innerHTML = headerHtml + cardsHtml;
         }
 
         // ==========================================
@@ -3631,8 +3923,8 @@
                                 ${etas.map((e, i) => {
                                     if (e.minutes === '--' || e.timeStr === t('no_eta')) {
                                         return `
-                                            <div class="flex items-baseline gap-1 text-slate-500">
-                                                <span class="text-xs font-bold">${t('no_eta')}</span>
+                                            <div class="flex items-baseline gap-1 text-slate-400">
+                                                <span class="text-[10.5px] font-bold">${t('no_eta')}</span>
                                             </div>
                                         `;
                                     }
@@ -3757,11 +4049,15 @@
             return null;
         }
 
+        function resolveMatchingRouteObj(opCode, routeNo, bound) {
+            return state.routesList.find(r => r.operator === opCode && r.route === routeNo && r.bound === bound)
+                || state.routesList.find(r => r.operator === opCode && r.route === routeNo)
+                || null;
+        }
+
         function resolveMatchingRouteId(opCode, routeNo, bound) {
-            const exact = state.routesList.find(r => r.operator === opCode && r.route === routeNo && r.bound === bound);
+            const exact = resolveMatchingRouteObj(opCode, routeNo, bound);
             if (exact) return exact.id;
-            const anyBound = state.routesList.find(r => r.operator === opCode && r.route === routeNo);
-            if (anyBound) return anyBound.id;
             return `${opCode}_${routeNo}_1_${bound}`;
         }
 
@@ -4276,40 +4572,62 @@
                     } else {
                         const op1 = OPERATORS[p.leg1.operator] || OPERATORS.KMB;
                         const op2 = OPERATORS[p.leg2.operator] || OPERATORS.KMB;
+                        const tiers1 = calcFareTiers(p.leg1.fare, p.leg1.operator, p.leg1.route);
+                        const tiers2 = calcFareTiers(p.leg2.fare, p.leg2.operator, p.leg2.route);
                         const transStopDisplay = getLocalizedText(p.transferStop.name, p.transferStop.nameEn);
                         const transStop2Display = p.transferStop.stop2Name ? getLocalizedText(p.transferStop.stop2Name, p.transferStop.stop2NameEn) : '';
                         const walkTransNote = p.transferStop.walkTransfer > 0
-                            ? ` (${state.lang === 'en' ? `walk ${p.transferStop.walkTransfer}m to ${transStop2Display}` : `步行約 ${p.transferStop.walkTransfer}m 至 ${transStop2Display}`})`
-                            : '';
+                            ? `${state.lang === 'en' ? `Walk ${p.transferStop.walkTransfer}m to ${transStop2Display}` : `步行約 ${p.transferStop.walkTransfer}m 至 ${transStop2Display}`}`
+                            : (state.lang === 'en' ? 'Same stop transfer' : '同站轉乘');
 
                         return `
-                            <div onclick="openRouteDetailById('${p.leg1.routeId}', ${p.leg1.boardIdx}, true)" 
-                                 class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 hover:border-slate-300 cursor-pointer transition space-y-2.5">
+                            <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 space-y-2.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="text-[11px] font-black bg-slate-800 text-white px-2 py-0.5 rounded-md">#${idx + 1}</span>
-                                        <span class="px-2 py-0.5 rounded font-black text-xs ${op1.badgeBg} ${op1.badgeText}">${opDisplayName(p.leg1.operator)} ${p.leg1.route}</span>
-                                        <i class="ph-bold ph-arrow-right text-slate-400 text-xs"></i>
-                                        <span class="px-2 py-0.5 rounded font-black text-xs ${op2.badgeBg} ${op2.badgeText}">${opDisplayName(p.leg2.operator)} ${p.leg2.route}</span>
                                         <span class="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">${t('transfer_plan')}</span>
                                     </div>
                                     <div class="text-right shrink-0">
+                                        <span class="text-[10px] text-slate-400 font-bold mr-1">${t('total_fare')}</span>
                                         <span class="text-sm font-black text-slate-800">$${p.fare}</span>
                                     </div>
                                 </div>
 
-                                <div class="text-xs text-slate-600 space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="truncate"><span class="text-emerald-600 font-bold">1.</span> ${t('board_at')}：<strong class="text-slate-800">${getLocalizedText(p.leg1.boardStop.name, p.leg1.boardStop.nameEn)}</strong></span>
-                                        <span class="text-[10px] text-blue-600 font-bold shrink-0">${t('walk_m')} ${p.leg1.boardStop.distance}m</span>
+                                <div class="space-y-2">
+                                    <!-- 第一程路線資料 -->
+                                    <div onclick="openRouteDetailById('${p.leg1.routeId}', ${p.leg1.boardIdx}, true)"
+                                         class="bg-slate-50 hover:bg-slate-100/90 p-2.5 rounded-xl border border-slate-200/80 cursor-pointer transition space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="px-2 py-0.5 rounded font-black text-xs shrink-0 ${op1.badgeBg} ${op1.badgeText}">${opDisplayName(p.leg1.operator)} ${p.leg1.route}</span>
+                                                <span class="text-xs font-bold text-slate-800 truncate">${t('to_dir')} ${getLocalizedText(p.leg1.dest, p.leg1.destEn)}</span>
+                                            </div>
+                                            <span class="text-xs font-extrabold text-slate-700 shrink-0">$${tiers1.adult}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+                                            <span class="truncate"><span class="text-emerald-600 font-bold">●</span> ${t('board_at')}：<strong class="text-slate-800">${getLocalizedText(p.leg1.boardStop.name, p.leg1.boardStop.nameEn)}</strong></span>
+                                            ${p.leg1.boardStop.distance > 0 ? `<span class="text-[10px] text-blue-600 font-bold shrink-0">${t('walk_m')} ${p.leg1.boardStop.distance}m</span>` : ''}
+                                        </div>
+                                        <div class="text-[11px] text-amber-700 font-bold flex items-center gap-1 truncate">
+                                            <i class="ph-bold ph-arrows-left-right shrink-0"></i>
+                                            <span class="truncate">${t('transfer_at')}：${transStopDisplay} · ${walkTransNote}</span>
+                                        </div>
                                     </div>
-                                    <div class="flex items-center gap-1.5 text-amber-700 font-bold">
-                                        <i class="ph-bold ph-arrows-left-right shrink-0"></i>
-                                        <span class="truncate">${t('transfer_at')}：${transStopDisplay}${walkTransNote}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="truncate"><span class="text-red-500 font-bold">2.</span> ${t('alight_at')}：<strong class="text-slate-800">${getLocalizedText(p.leg2.alightStop.name, p.leg2.alightStop.nameEn)}</strong></span>
-                                        <span class="text-[10px] text-blue-600 font-bold shrink-0">${t('walk_m')} ${p.leg2.alightStop.distance}m</span>
+
+                                    <!-- 第二程路線資料 -->
+                                    <div onclick="openRouteDetailById('${p.leg2.routeId}', ${p.leg2.boardIdx}, true)"
+                                         class="bg-slate-50 hover:bg-slate-100/90 p-2.5 rounded-xl border border-slate-200/80 cursor-pointer transition space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="px-2 py-0.5 rounded font-black text-xs shrink-0 ${op2.badgeBg} ${op2.badgeText}">${opDisplayName(p.leg2.operator)} ${p.leg2.route}</span>
+                                                <span class="text-xs font-bold text-slate-800 truncate">${t('to_dir')} ${getLocalizedText(p.leg2.dest, p.leg2.destEn)}</span>
+                                            </div>
+                                            <span class="text-xs font-extrabold text-slate-700 shrink-0">$${tiers2.adult}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+                                            <span class="truncate"><span class="text-red-500 font-bold">●</span> ${t('alight_at')}：<strong class="text-slate-800">${getLocalizedText(p.leg2.alightStop.name, p.leg2.alightStop.nameEn)}</strong></span>
+                                            ${p.leg2.alightStop.distance > 0 ? `<span class="text-[10px] text-blue-600 font-bold shrink-0">${t('walk_m')} ${p.leg2.alightStop.distance}m</span>` : ''}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
