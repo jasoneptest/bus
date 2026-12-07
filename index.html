@@ -366,7 +366,7 @@
                             <div class="relative">
                                 <div class="flex items-center bg-slate-100 rounded-xl px-3 py-2 border border-transparent focus-within:border-emerald-500 focus-within:bg-white transition">
                                     <span class="text-xs font-bold text-slate-400 w-11 shrink-0" data-i18n="p2p_origin">起點</span>
-                                    <input type="text" id="p2p-origin-input" value="第一城" placeholder="輸入任何地址、屋苑、車站或地標..." 
+                                    <input type="text" id="p2p-origin-input" value="" placeholder="輸入任何地址、屋苑、車站或地標..." 
                                            oninput="handleP2PAutocomplete('origin', this.value)"
                                            onfocus="handleP2PAutocomplete('origin', this.value)"
                                            onkeydown="if(event.key==='Enter'){event.preventDefault();hideP2PSuggestions();calculateP2PRoutes(true);}"
@@ -383,7 +383,7 @@
                             <div class="relative">
                                 <div class="flex items-center bg-slate-100 rounded-xl px-3 py-2 border border-transparent focus-within:border-red-500 focus-within:bg-white transition">
                                     <span class="text-xs font-bold text-slate-400 w-11 shrink-0" data-i18n="p2p_dest">終點</span>
-                                    <input type="text" id="p2p-dest-input" value="香港科學園" placeholder="輸入任何目的地、街道、車站或建築物..." 
+                                    <input type="text" id="p2p-dest-input" value="" placeholder="輸入任何目的地、街道、車站或建築物..." 
                                            oninput="handleP2PAutocomplete('dest', this.value)"
                                            onfocus="handleP2PAutocomplete('dest', this.value)"
                                            onkeydown="if(event.key==='Enter'){event.preventDefault();hideP2PSuggestions();calculateP2PRoutes(true);}"
@@ -441,8 +441,6 @@
                     <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-white/20 text-xs">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="bg-black/20 px-2 py-0.5 rounded-md font-bold"><span data-i18n="fare_adult">成人</span> $<span id="detail-fare-adult">8.3</span></span>
-                            <span id="detail-fare-child-wrap" class="bg-black/20 px-2 py-0.5 rounded-md font-medium"><span data-i18n="fare_child">小童</span> $<span id="detail-fare-child">4.2</span></span>
-                            <span id="detail-fare-senior-wrap" class="bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md font-extrabold"><span data-i18n="fare_joyyou">樂悠卡</span> $<span id="detail-fare-senior">2.0</span></span>
                         </div>
                         <button onclick="toggleRouteDirection()" class="flex items-center gap-1 bg-white text-slate-800 font-bold px-3 py-1 rounded-full shadow-sm active:scale-95 transition shrink-0 ml-1">
                             <i class="ph-bold ph-arrows-left-right"></i> <span data-i18n="swap_dir">對調方向</span>
@@ -2184,63 +2182,49 @@
             return String(rawName || '')
                 .replace(/\(.*?\)|（.*?）/g, ' ')
                 .split(/[,，、/\s]+/)
-                .map(s => s.replace(/(小巴總站|巴士總站|總站|外|對面|近)$/g, '').trim())
+                .map(s => s.replace(/(小巴總站|巴士總站|總站|站|外|對面|近)$/g, '').trim())
                 .filter(s => s.length >= 2);
         }
 
-        function matchGmbOfficialStop(officialStops, stopIdx, stopName, lat, lng) {
-            if (!Array.isArray(officialStops) || officialStops.length === 0) return null;
+        function matchGmbOfficialStopsRanked(officialStops, stopIdx, stopName, lat, lng) {
+            if (!Array.isArray(officialStops) || officialStops.length === 0) return [];
 
             const cleanTarget = String(stopName || '').split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
             const targetTokens = normalizeGmbStopTokens(stopName);
+            const scored = officialStops.map((os, idx) => {
+                let score = 0;
+                let dist = Infinity;
+                const oLat = parseFloat(os.lat);
+                const oLng = parseFloat(os.long);
+                if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng) && !isNaN(oLat) && !isNaN(oLng)) {
+                    dist = haversineDistance(lat, lng, oLat, oLng);
+                    if (dist <= 80) score += 25;
+                    else if (dist <= 180) score += 18;
+                    else if (dist <= 350) score += 10;
+                    else if (dist <= 550) score += 4;
+                }
 
-            // 1. 先按座標精準距離配對（250 米內最近站位）
-            let bestCoordMatch = null;
-            let bestCoordDist = 250;
-            if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng)) {
-                officialStops.forEach(os => {
-                    const oLat = parseFloat(os.lat);
-                    const oLng = parseFloat(os.long);
-                    if (!isNaN(oLat) && !isNaN(oLng)) {
-                        const d = haversineDistance(lat, lng, oLat, oLng);
-                        if (d < bestCoordDist) {
-                            bestCoordDist = d;
-                            bestCoordMatch = os;
-                        }
-                    }
+                const osRaw = String(os.name_tc || '');
+                const osClean = osRaw.split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
+                if (cleanTarget && osClean && (osClean === cleanTarget || osClean.includes(cleanTarget) || cleanTarget.includes(osClean))) {
+                    score += 14;
+                }
+                targetTokens.forEach(tok => {
+                    if (osRaw.includes(tok)) score += 6;
                 });
-            }
+                if (typeof stopIdx === 'number' && stopIdx >= 0) {
+                    const diffIdx = Math.abs(idx - stopIdx);
+                    if (diffIdx === 0) score += 5;
+                    else if (diffIdx <= 2) score += 2;
+                }
+                return { os, score, dist, idx };
+            });
 
-            // 2. 按站名及關鍵詞配對（處理如「插桅杆街, 第一城站」或「牛皮沙街, 愉翠苑外」等多段名稱）
-            let bestNameMatch = null;
-            let bestNameScore = 0;
-            if (cleanTarget || targetTokens.length > 0) {
-                officialStops.forEach((os, idx) => {
-                    const osRaw = String(os.name_tc || '');
-                    const osClean = osRaw.split(',')[0].replace(/\(.*?\)|（.*?）/g, '').trim();
-                    let score = 0;
-                    if (cleanTarget && osClean && (osClean === cleanTarget || osClean.includes(cleanTarget) || cleanTarget.includes(osClean))) {
-                        score += 10;
-                    }
-                    targetTokens.forEach(tok => {
-                        if (osRaw.includes(tok)) score += 4;
-                    });
-                    if (score > 0 && typeof stopIdx === 'number' && Math.abs(idx - stopIdx) <= 2) {
-                        score += 2;
-                    }
-                    if (score > bestNameScore) {
-                        bestNameScore = score;
-                        bestNameMatch = os;
-                    }
-                });
-            }
-
-            // 若座標在 120 米內優先採信座標；否則採信名稱最高分或座標匹配
-            if (bestCoordMatch && bestCoordDist <= 120) return bestCoordMatch;
-            if (bestNameMatch && bestNameScore >= 4) return bestNameMatch;
-            if (bestCoordMatch) return bestCoordMatch;
-            if (officialStops[stopIdx]) return officialStops[stopIdx];
-            return null;
+            scored.sort((a, b) => (b.score - a.score) || (a.dist - b.dist));
+            const valid = scored.filter(s => s.score > 0).map(s => s.os);
+            if (valid.length > 0) return valid.slice(0, 3);
+            if (officialStops[stopIdx]) return [officialStops[stopIdx]];
+            return [officialStops[0]];
         }
 
         async function queryGmbEtasForStop(routeObj, stopIdx, stopName = '', lat = null, lng = null) {
@@ -2251,7 +2235,7 @@
             const candidateRouteIds = [];
             const addGmbId = (id) => {
                 const s = String(id || '').trim();
-                if (/^\d{5,}$/.test(s) && !candidateRouteIds.includes(s)) {
+                if (/^\d{4,}$/.test(s) && !candidateRouteIds.includes(s)) {
                     candidateRouteIds.push(s);
                 }
             };
@@ -2266,7 +2250,7 @@
                 }
             });
 
-            // 2. 無論是否已有 gtfsId，皆同步向運輸署 data.etagmb.gov.hk 拉取該路線號的全部官方 route_id（涵蓋正常班次、循環線及特別班次）
+            // 2. 同步向運輸署 data.etagmb.gov.hk 拉取該路線號的全部官方 route_id（涵蓋正常班次、循環線及特別班次）
             const metas = await fetchGmbOfficialRoutesByNo(routeNo);
             if (metas.length > 0) {
                 const targetOrig = String(routeObj.origin || '').replace(/\(.*?\)|（.*?）/g, '').trim();
@@ -2274,8 +2258,8 @@
                 metas.sort((a, b) => {
                     const aDesc = `${a.descriptionTc} ${(a.directions || []).map(d => `${d.orig_tc}${d.dest_tc}`).join('')}`;
                     const bDesc = `${b.descriptionTc} ${(b.directions || []).map(d => `${d.orig_tc}${d.dest_tc}`).join('')}`;
-                    const aScore = (targetOrig && aDesc.includes(targetOrig) ? 2 : 0) + (targetDest && aDesc.includes(targetDest) ? 2 : 0) + (a.descriptionTc.includes('正常') ? 1 : 0);
-                    const bScore = (targetOrig && bDesc.includes(targetOrig) ? 2 : 0) + (targetDest && bDesc.includes(targetDest) ? 2 : 0) + (b.descriptionTc.includes('正常') ? 1 : 0);
+                    const aScore = (targetOrig && aDesc.includes(targetOrig) ? 3 : 0) + (targetDest && aDesc.includes(targetDest) ? 3 : 0) + (a.descriptionTc.includes('正常') ? 1 : 0);
+                    const bScore = (targetOrig && bDesc.includes(targetOrig) ? 3 : 0) + (targetDest && bDesc.includes(targetDest) ? 3 : 0) + (b.descriptionTc.includes('正常') ? 1 : 0);
                     return bScore - aScore;
                 });
                 metas.forEach(m => addGmbId(m.routeId));
@@ -2289,6 +2273,7 @@
             const effLng = (typeof lng === 'number' && !isNaN(lng)) ? lng : (stopInfo && stopInfo.lng);
 
             let fallbackEmptyWithSignal = false;
+            let lastApiErrorRemark = '';
 
             for (const gmbId of candidateRouteIds) {
                 const metaObj = metas.find(m => m.routeId === gmbId);
@@ -2304,35 +2289,44 @@
 
                 for (const rSeq of seqsToTry) {
                     const officialStops = await fetchGmbOfficialRouteStops(gmbId, rSeq);
-                    const matchedStop = matchGmbOfficialStop(officialStops, stopIdx, effName, effLat, effLng);
-                    const targetStopSeq = (matchedStop && matchedStop.stop_seq)
-                        ? matchedStop.stop_seq
-                        : ((stopIdx || 0) + 1);
+                    const rankedStops = matchGmbOfficialStopsRanked(officialStops, stopIdx, effName, effLat, effLng);
+                    const stopSeqCandidates = rankedStops.length > 0
+                        ? [...new Set(rankedStops.map(s => s.stop_seq).filter(Boolean))]
+                        : [(stopIdx || 0) + 1];
 
-                    try {
-                        const res = await fetchWithTimeout(`https://data.etagmb.gov.hk/eta/route-stop/${encodeURIComponent(gmbId)}/${rSeq}/${targetStopSeq}`, {}, 2800).then(r => r.json());
-                        if (res && res.data) {
-                            fallbackEmptyWithSignal = true;
-                            if (Array.isArray(res.data.eta) && res.data.eta.length > 0) {
-                                const mapped = res.data.eta
-                                    .map(d => formatGmbEtaItem(d))
-                                    .filter(Boolean)
-                                    .slice(0, 3);
-                                if (mapped.length > 0) {
-                                    routeObj.gtfsId = gmbId;
-                                    return mapped;
+                    for (const targetStopSeq of stopSeqCandidates) {
+                        try {
+                            const res = await fetchWithTimeout(`https://data.etagmb.gov.hk/eta/route-stop/${encodeURIComponent(gmbId)}/${rSeq}/${targetStopSeq}`, {}, 4000).then(r => r.json());
+                            if (res && res.data) {
+                                fallbackEmptyWithSignal = true;
+                                if (res.data.enabled === false) {
+                                    lastApiErrorRemark = state.lang === 'en' ? 'ETA temporarily suspended' : '此路線暫停實時到站預報';
+                                } else if (res.data.remarks_tc || res.data.remarks_en) {
+                                    lastApiErrorRemark = state.lang === 'en' ? (res.data.remarks_en || res.data.remarks_tc) : (res.data.remarks_tc || res.data.remarks_en);
+                                }
+                                if (Array.isArray(res.data.eta) && res.data.eta.length > 0) {
+                                    const mapped = res.data.eta
+                                        .map(d => formatGmbEtaItem(d))
+                                        .filter(Boolean)
+                                        .slice(0, 3);
+                                    if (mapped.length > 0) {
+                                        routeObj.gtfsId = gmbId;
+                                        return mapped;
+                                    }
                                 }
                             }
+                        } catch (e) {
+                            lastApiErrorRemark = state.lang === 'en' ? 'GMB server timeout' : '小巴官方伺服器連線逾時';
                         }
-                    } catch (e) {}
+                    }
                 }
             }
 
-            if (fallbackEmptyWithSignal) {
+            if (fallbackEmptyWithSignal || lastApiErrorRemark) {
                 return [{
                     minutes: '--',
                     timeStr: t('no_eta'),
-                    remark: t('no_eta_rmk'),
+                    remark: lastApiErrorRemark || t('no_eta_rmk'),
                     isLive: false
                 }];
             }
@@ -2662,7 +2656,9 @@
             } catch (e) {}
 
             if (results.length > 0) {
-                state.etaCache[cacheKey] = results;
+                if (results[0].minutes !== '--') {
+                    state.etaCache[cacheKey] = results;
+                }
                 return results;
             }
 
@@ -3157,18 +3153,22 @@
                     const etas = await fetchRealStopEtas(routeObj, idx);
                     etaPanelHtml = `
                         <div class="relative z-10 bg-white mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
-                            ${etas.map((eta, eIdx) => `
+                            ${etas.map((eta, eIdx) => {
+                                const isNoEta = eta.minutes === '--' || eta.timeStr === t('no_eta');
+                                const badgeText = eta.remark || (eta.isLive ? t('live_gps_rmk') : (state.lang === 'en' ? 'Scheduled' : '預定班次'));
+                                return `
                                 <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs font-bold w-4 text-slate-400">${eIdx + 1}.</span>
-                                        <span class="text-base font-black ${eIdx === 0 ? op.textCol : 'text-slate-700'}">
-                                            ${eta.minutes}
+                                        <span class="${isNoEta ? 'text-sm font-extrabold text-slate-400' : `text-base font-black ${eIdx === 0 ? op.textCol : 'text-slate-700'}`}">
+                                            ${isNoEta ? eta.timeStr : eta.minutes}
                                         </span>
-                                        <span class="${eta.timeStr === t('no_eta') ? 'text-[10.5px] font-bold text-slate-400' : 'text-xs text-slate-400 font-mono'}">(${eta.timeStr})</span>
+                                        ${isNoEta ? '' : `<span class="text-xs text-slate-400 font-mono">(${eta.timeStr})</span>`}
                                     </div>
-                                    ${eta.remark && (eta.remark !== t('live_gps_rmk') || routeObj.operator === 'GMB') ? `<span class="text-[10px] px-2 py-0.5 rounded font-bold ${eta.isLive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${eta.remark}</span>` : ''}
+                                    ${badgeText && (badgeText !== t('live_gps_rmk') || routeObj.operator === 'GMB') ? `<span class="text-[10px] px-2 py-0.5 rounded font-bold ${eta.isLive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${badgeText}</span>` : ''}
                                 </div>
-                            `).join('')}
+                            `;
+                            }).join('')}
                         </div>
                     `;
                 }
@@ -3204,7 +3204,6 @@
                                     </div>
                                     <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                                         <span class="font-bold text-slate-700">${t('fare_adult')} $${stopTiers.adult}</span>
-                                        ${stopTiers.noConcession ? '' : `${(stopTiers.noChild || stopTiers.child == null) ? '' : `<span>•</span><span>${t('fare_child')} $${stopTiers.child}</span>`}${stopTiers.senior == null ? '' : `<span>•</span><span class="text-amber-700 font-bold">${t('fare_joyyou')} $${stopTiers.senior}</span>`}`}
                                         ${distLabel ? `<span class="text-blue-600 font-bold ml-1">(${distLabel})</span>` : ''}
                                     </div>
                                 </div>
@@ -4954,8 +4953,7 @@
                         </div>
 
                         <div class="text-[11px] text-slate-500 mb-2 flex flex-wrap items-center gap-1.5">
-                            <span>${t('fare_adult')} $${tiers.adult}</span>
-                            ${tiers.noConcession ? '' : `${(tiers.noChild || tiers.child == null) ? '' : `<span>•</span><span>${t('fare_child')} $${tiers.child}</span>`}${tiers.senior == null ? '' : `<span>•</span><span class="text-amber-700 font-bold">${t('fare_joyyou')} $${tiers.senior}</span>`}`}
+                            <span class="font-bold text-slate-700">${t('fare_adult')} $${tiers.adult}</span>
                         </div>
 
                         <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
@@ -5224,6 +5222,15 @@
             const destText = dInput.value.trim();
 
             if (!origText || !destText) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-2">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                            <i class="ph ph-path text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-sm text-slate-700">${state.lang === 'en' ? 'Enter origin and destination above' : '請在上方輸入起點及終點'}</p>
+                        <p class="text-xs text-slate-400">${state.lang === 'en' ? 'Tap GPS to use your current location or search any HK place' : '可點擊「GPS」填入目前位置，或輸入任何香港地址、屋苑及車站'}</p>
+                    </div>
+                `;
                 if (notify) showToast(state.lang === 'en' ? 'Please enter both origin and destination' : '請輸入起點及終點位置', false);
                 return;
             }
@@ -5436,8 +5443,9 @@
                 if (plan.type === 'DIRECT') {
                     const tiers = calcFareTiers(l1.fare, l1.operator, l1.route);
                     const walkFromAlightUrl = `https://www.google.com/maps/dir/?api=1&origin=${l1.alightStop.lat},${l1.alightStop.lng}&destination=${destCoord.lat},${destCoord.lng}&travelmode=walking`;
+                    const openL1Call = `openRouteDetailById('${l1.routeId}', ${l1.boardIdx}, true, '${encodeURIComponent(l1.boardStop.name)}', '${encodeURIComponent(l1.boardStop.id)}')`;
                     html += `
-                        <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 space-y-2.5">
+                        <div onclick="${openL1Call}" class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 hover:border-slate-300 active:bg-slate-50 cursor-pointer transition space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">${t('direct_plan')}</span>
@@ -5453,28 +5461,18 @@
                             <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 text-xs border border-slate-100">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-slate-600 truncate"><strong class="text-emerald-700">${t('board_at')}：</strong>${b1Name}</span>
-                                    <a href="${walkToBoardUrl}" target="_blank" rel="noopener" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0 flex items-center gap-0.5">
+                                    <a href="${walkToBoardUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0 flex items-center gap-0.5">
                                         <i class="ph-bold ph-person-simple-walk"></i> ${l1.boardWalk}m
                                     </a>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-slate-600 truncate"><strong class="text-red-600">${t('alight_at')}：</strong>${a1Name}</span>
-                                    <a href="${walkFromAlightUrl}" target="_blank" rel="noopener" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0 flex items-center gap-0.5">
+                                    <a href="${walkFromAlightUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0 flex items-center gap-0.5">
                                         <i class="ph-bold ph-person-simple-walk"></i> ${l1.alightWalk}m
                                     </a>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-between pt-0.5 text-[11px]">
-                                <span class="text-slate-500">
-                                    ${tiers.noConcession ? '' : `${tiers.noChild || tiers.child == null ? '' : `${t('fare_child')} $${tiers.child} • `}${t('fare_joyyou')} $${tiers.senior}`}
-                                </span>
-                                <button onclick="openRouteDetailById('${l1.routeId}', ${l1.boardIdx}, true, '${encodeURIComponent(l1.boardStop.name)}', '${encodeURIComponent(l1.boardStop.id)}')"
-                                        class="font-bold text-red-600 hover:text-red-700 flex items-center gap-1">
-                                    <span>${state.lang === 'en' ? 'Live ETA & Stops' : '查看實時到站及沿途站點'}</span>
-                                    <i class="ph-bold ph-caret-right"></i>
-                                </button>
-                            </div>
                         </div>
                     `;
                 } else {
@@ -5485,14 +5483,16 @@
                     const d2Name = getLocalizedText(l2.dest, l2.destEn);
                     const walkFromAlightUrl = `https://www.google.com/maps/dir/?api=1&origin=${l2.alightStop.lat},${l2.alightStop.lng}&destination=${destCoord.lat},${destCoord.lng}&travelmode=walking`;
 
+                    const openL1Call = `openRouteDetailById('${l1.routeId}', ${l1.boardIdx}, true, '${encodeURIComponent(l1.boardStop.name)}', '${encodeURIComponent(l1.boardStop.id)}')`;
+                    const openL2Call = `openRouteDetailById('${l2.routeId}', ${l2.boardIdx}, true, '${encodeURIComponent(l2.boardStop.name)}', '${encodeURIComponent(l2.boardStop.id)}')`;
                     html += `
                         <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                                     <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">${t('transfer_plan')}</span>
-                                    <span class="px-2 py-0.5 rounded-md font-black text-sm ${op1.badgeBg} ${op1.badgeText}">${l1.route}</span>
+                                    <button type="button" onclick="${openL1Call}" class="px-2 py-0.5 rounded-md font-black text-sm ${op1.badgeBg} ${op1.badgeText} hover:opacity-90 active:scale-95 transition cursor-pointer">${l1.route}</button>
                                     <i class="ph-bold ph-arrow-right text-slate-400 text-xs"></i>
-                                    <span class="px-2 py-0.5 rounded-md font-black text-sm ${op2.badgeBg} ${op2.badgeText}">${l2.route}</span>
+                                    <button type="button" onclick="${openL2Call}" class="px-2 py-0.5 rounded-md font-black text-sm ${op2.badgeBg} ${op2.badgeText} hover:opacity-90 active:scale-95 transition cursor-pointer">${l2.route}</button>
                                 </div>
                                 <div class="text-right shrink-0">
                                     <div class="text-sm font-black text-slate-800">$${plan.totalFare.toFixed(1)}</div>
@@ -5501,14 +5501,13 @@
                             </div>
 
                             <div class="bg-slate-50 rounded-xl p-2.5 space-y-2 text-xs border border-slate-100">
-                                <div class="space-y-1">
+                                <div onclick="${openL1Call}" class="space-y-1 cursor-pointer hover:bg-white rounded-lg p-1 -m-1 transition">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="font-bold text-slate-800">1. ${opDisplayName(l1.operator)} ${l1.route} (${t('to_dir')} ${d1Name})</span>
-                                        <button onclick="openRouteDetailById('${l1.routeId}', ${l1.boardIdx}, true, '${encodeURIComponent(l1.boardStop.name)}', '${encodeURIComponent(l1.boardStop.id)}')" class="text-[11px] font-bold text-red-600 shrink-0">ETA ›</button>
                                     </div>
                                     <div class="text-[11px] text-slate-600 flex items-center justify-between">
                                         <span class="truncate">${t('board_at')}：${b1Name}</span>
-                                        <a href="${walkToBoardUrl}" target="_blank" rel="noopener" class="text-blue-600 font-bold shrink-0 ml-1">${t('walk_m')} ${l1.boardWalk}m</a>
+                                        <a href="${walkToBoardUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="text-blue-600 font-bold shrink-0 ml-1">${t('walk_m')} ${l1.boardWalk}m</a>
                                     </div>
                                 </div>
 
@@ -5517,14 +5516,13 @@
                                     <span class="shrink-0 ml-1">${plan.hubWalk > 0 ? `${t('walk_m')} ${plan.hubWalk}m` : (state.lang === 'en' ? 'Same stop' : '同站轉乘')}</span>
                                 </div>
 
-                                <div class="border-t border-slate-200/70 pt-1.5 space-y-1">
+                                <div onclick="${openL2Call}" class="border-t border-slate-200/70 pt-1.5 space-y-1 cursor-pointer hover:bg-white rounded-lg p-1 -mx-1 -mb-1 transition">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="font-bold text-slate-800">2. ${opDisplayName(l2.operator)} ${l2.route} (${t('to_dir')} ${d2Name})</span>
-                                        <button onclick="openRouteDetailById('${l2.routeId}', ${l2.boardIdx}, true, '${encodeURIComponent(l2.boardStop.name)}', '${encodeURIComponent(l2.boardStop.id)}')" class="text-[11px] font-bold text-red-600 shrink-0">ETA ›</button>
                                     </div>
                                     <div class="text-[11px] text-slate-600 flex items-center justify-between">
                                         <span class="truncate">${t('alight_at')}：${a2Name}</span>
-                                        <a href="${walkFromAlightUrl}" target="_blank" rel="noopener" class="text-blue-600 font-bold shrink-0 ml-1">${t('walk_m')} ${l2.alightWalk}m</a>
+                                        <a href="${walkFromAlightUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="text-blue-600 font-bold shrink-0 ml-1">${t('walk_m')} ${l2.alightWalk}m</a>
                                     </div>
                                 </div>
                             </div>
