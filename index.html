@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>BUS</title>
+    <title>香港綜合交通到站預報 | HK Transit</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts: Noto Sans TC 與 Inter -->
@@ -126,13 +126,65 @@
         <header class="bg-red-600 text-white pt-3 pb-2.5 px-4 shadow-md z-20 shrink-0 transition-colors duration-300" id="app-header">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-black text-lg tracking-tighter shrink-0">
-                        HK
+                    <div class="flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-2 py-1 rounded-xl border border-white/20 shrink-0" title="雙層巴士 · 大嶼山巴士 · 專線小巴 · 車站">
+                        <!-- 雙層巴士 (紅/黃經典雙層巴士) -->
+                        <div class="w-6 h-6 rounded-lg bg-white flex items-center justify-center shadow-xs" title="雙層巴士">
+                            <svg viewBox="0 0 28 28" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="5" y="3" width="18" height="19" rx="3" fill="#DC2626"/>
+                                <rect x="6.5" y="4.5" width="15" height="2.2" rx="1" fill="#FDE047"/>
+                                <rect x="6.5" y="7.8" width="6.8" height="4.2" rx="1" fill="#E0F2FE"/>
+                                <rect x="14.7" y="7.8" width="6.8" height="4.2" rx="1" fill="#E0F2FE"/>
+                                <rect x="6.5" y="13.5" width="15" height="4.5" rx="1" fill="#BAE6FD"/>
+                                <circle cx="8.2" cy="19.8" r="1.1" fill="#FEF08A"/>
+                                <circle cx="19.8" cy="19.8" r="1.1" fill="#FEF08A"/>
+                                <rect x="7.2" y="22" width="3" height="2.5" rx="1" fill="#1E293B"/>
+                                <rect x="17.8" y="22" width="3" height="2.5" rx="1" fill="#1E293B"/>
+                            </svg>
+                        </div>
+                        <!-- 大嶼山巴士 (嶼巴藍單層巴士) -->
+                        <div class="w-6 h-6 rounded-lg bg-white flex items-center justify-center shadow-xs" title="大嶼山巴士">
+                            <svg viewBox="0 0 28 28" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="4.5" y="6.5" width="19" height="15.5" rx="3" fill="#0072CE"/>
+                                <rect x="6.5" y="8" width="15" height="2" rx="0.8" fill="#38BDF8"/>
+                                <rect x="6.5" y="11" width="15" height="5.5" rx="1.2" fill="#E0F2FE"/>
+                                <path d="M5 17.5H23" stroke="#FACC15" stroke-width="1.3"/>
+                                <circle cx="8" cy="19.6" r="1.1" fill="#FEF08A"/>
+                                <circle cx="20" cy="19.6" r="1.1" fill="#FEF08A"/>
+                                <rect x="7.2" y="22" width="3" height="2.5" rx="1" fill="#1E293B"/>
+                                <rect x="17.8" y="22" width="3" height="2.5" rx="1" fill="#1E293B"/>
+                            </svg>
+                        </div>
+                        <!-- 專線小巴 (綠頂米黃車身小巴) -->
+                        <div class="w-6 h-6 rounded-lg bg-white flex items-center justify-center shadow-xs" title="專線小巴">
+                            <svg viewBox="0 0 28 28" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6.5 10C6.5 7.8 8.3 6 10.5 6H17.5C19.7 6 21.5 7.8 21.5 10V11.5H6.5V10Z" fill="#009E49"/>
+                                <rect x="9.5" y="7.5" width="9" height="2.2" rx="0.8" fill="#DCFCE7"/>
+                                <rect x="5.5" y="11.5" width="17" height="10" rx="2.2" fill="#FEF3C7" stroke="#D97706" stroke-width="0.8"/>
+                                <rect x="7" y="12.6" width="14" height="4.4" rx="1" fill="#E0F2FE"/>
+                                <rect x="5.5" y="17.5" width="17" height="1.5" fill="#009E49"/>
+                                <circle cx="8.2" cy="19.8" r="1" fill="#F59E0B"/>
+                                <circle cx="19.8" cy="19.8" r="1" fill="#F59E0B"/>
+                                <rect x="7.5" y="21.5" width="2.8" height="2.5" rx="1" fill="#1E293B"/>
+                                <rect x="17.7" y="21.5" width="2.8" height="2.5" rx="1" fill="#1E293B"/>
+                            </svg>
+                        </div>
+                        <!-- 車站 (香港經典巴士站牌) -->
+                        <div class="w-6 h-6 rounded-lg bg-white flex items-center justify-center shadow-xs" title="車站">
+                            <svg viewBox="0 0 28 28" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="14" cy="7.5" r="4.8" fill="#DC2626"/>
+                                <circle cx="14" cy="7.5" r="3" fill="#FFFFFF"/>
+                                <rect x="12.2" y="6.8" width="3.6" height="1.4" rx="0.5" fill="#DC2626"/>
+                                <rect x="13" y="12" width="2" height="11" fill="#475569"/>
+                                <rect x="9" y="13.5" width="10" height="5.5" rx="1.2" fill="#F8FAFC" stroke="#334155" stroke-width="1.3"/>
+                                <line x1="10.8" y1="15.3" x2="17.2" y2="15.3" stroke="#DC2626" stroke-width="1.2" stroke-linecap="round"/>
+                                <line x1="10.8" y1="17.2" x2="15.5" y2="17.2" stroke="#64748B" stroke-width="1.1" stroke-linecap="round"/>
+                                <path d="M9.5 24.5C9.5 23.1 11.5 22.3 14 22.3C16.5 22.3 18.5 23.1 18.5 24.5H9.5Z" fill="#334155"/>
+                            </svg>
+                        </div>
                     </div>
-                    <div class="min-w-0">
-                        <h1 id="app-title" class="font-bold text-base leading-tight tracking-wide truncate">
-                            香港交通到站預報
-                        </h1>
+                    <div class="flex items-center gap-1 text-[10px] text-white/90 font-bold leading-none bg-black/15 px-2 py-1 rounded-full shrink-0">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                        <span id="auto-refresh-status">20s</span>
                     </div>
                 </div>
                 
@@ -441,6 +493,9 @@
                     <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-white/20 text-xs">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="bg-black/20 px-2 py-0.5 rounded-md font-bold"><span data-i18n="fare_adult">成人</span> $<span id="detail-fare-adult">8.3</span></span>
+                            <span id="detail-fare-holiday-wrap" class="hidden bg-amber-300/95 text-slate-900 px-2 py-0.5 rounded-md font-extrabold"><span data-i18n="fare_holiday">假日</span> $<span id="detail-fare-holiday">--</span></span>
+                            <span id="detail-fare-child-wrap" class="bg-black/20 px-2 py-0.5 rounded-md font-bold"><span data-i18n="fare_child">小童</span> $<span id="detail-fare-child">4.2</span></span>
+                            <span id="detail-fare-senior-wrap" class="bg-black/20 px-2 py-0.5 rounded-md font-bold"><span data-i18n="fare_joyyou">樂悠卡</span> $<span id="detail-fare-senior">2.0</span></span>
                         </div>
                         <button onclick="toggleRouteDirection()" class="flex items-center gap-1 bg-white text-slate-800 font-bold px-3 py-1 rounded-full shadow-sm active:scale-95 transition shrink-0 ml-1">
                             <i class="ph-bold ph-arrows-left-right"></i> <span data-i18n="swap_dir">對調方向</span>
@@ -673,6 +728,7 @@
                 total_stops: '共',
                 stops_unit: '站',
                 fare_adult: '成人',
+                fare_holiday: '假日',
                 fare_child: '小童',
                 fare_joyyou: '樂悠卡',
                 swap_dir: '對調方向',
@@ -749,6 +805,7 @@
                 total_stops: 'Total',
                 stops_unit: 'stops',
                 fare_adult: 'Adult',
+                fare_holiday: 'Holiday',
                 fare_child: 'Child',
                 fare_joyyou: 'JoyYou',
                 swap_dir: 'Reverse',
@@ -816,8 +873,6 @@
         function applyLanguageUI() {
             const lang = state.lang || 'zh';
             document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
-            const titleEl = document.getElementById('app-title');
-            if (titleEl) titleEl.textContent = t('app_title');
             const langBtnLabel = document.getElementById('lang-label');
             if (langBtnLabel) langBtnLabel.textContent = t('lang_btn');
 
@@ -1247,13 +1302,15 @@
                 bound: 'O',
                 serviceType: '1',
                 fare: '12.5',
+                holidayFare: '19.9',
+                faresHolidayList: ['19.9', '19.9'],
                 origin: '東涌站巴士總站',
                 originEn: 'Tung Chung Station',
                 dest: '梅窩碼頭',
                 destEn: 'Mui Wo Ferry Pier',
                 stops: [
-                    { id: 'TC_STN', name: '東涌站巴士總站', nameEn: 'Tung Chung Station', lat: 22.2892, lng: 113.9412, fare: '12.5' },
-                    { id: 'MUI_WO', name: '梅窩碼頭總站', nameEn: 'Mui Wo Ferry Pier', lat: 22.2648, lng: 114.0015, fare: '12.5' }
+                    { id: 'TC_STN', name: '東涌站巴士總站', nameEn: 'Tung Chung Station', lat: 22.2892, lng: 113.9412, fare: '12.5', holidayFare: '19.9' },
+                    { id: 'MUI_WO', name: '梅窩碼頭總站', nameEn: 'Mui Wo Ferry Pier', lat: 22.2648, lng: 114.0015, fare: '12.5', holidayFare: '19.9' }
                 ]
             },
             {
@@ -1302,6 +1359,9 @@
             expandedStopIdx: 0,
             highlightedStopIdx: -1,
             etaCache: {},
+            autoRefreshIntervalSec: 20,
+            autoRefreshRemaining: 20,
+            autoRefreshTimerId: null,
             alightBell: null,
             alightWatchId: null,
             alightIntervalId: null,
@@ -1377,7 +1437,7 @@
             return new Promise((resolve) => {
                 try {
                     const tx = db.transaction('kv', 'readonly');
-                    const req = tx.objectStore('kv').get('static_transit_snapshot_v3');
+                    const req = tx.objectStore('kv').get('static_transit_snapshot_v4');
                     req.onsuccess = () => {
                         const val = req.result;
                         if (val && val.ts && (Date.now() - val.ts < 7 * 24 * 3600 * 1000)) {
@@ -1398,7 +1458,7 @@
             if (!db) return;
             try {
                 const tx = db.transaction('kv', 'readwrite');
-                tx.objectStore('kv').put({ ts: Date.now(), ...payload }, 'static_transit_snapshot_v3');
+                tx.objectStore('kv').put({ ts: Date.now(), ...payload }, 'static_transit_snapshot_v4');
             } catch (e) {}
         }
 
@@ -1513,7 +1573,11 @@
 
                 const routeNo = String(item.route).toUpperCase();
                 const fares = Array.isArray(item.fares) ? item.fares.map(f => parseFloat(f).toFixed(1)) : [];
+                const faresHoliday = Array.isArray(item.faresHoliday)
+                    ? item.faresHoliday.map(f => (f != null && !isNaN(parseFloat(f))) ? parseFloat(f).toFixed(1) : null)
+                    : [];
                 const adultFare = fares.length > 0 && !isNaN(parseFloat(fares[0])) ? fares[0] : null;
+                const holidayFare = faresHoliday.length > 0 && faresHoliday[0] ? faresHoliday[0] : null;
                 if (!adultFare) continue;
 
                 item.co.forEach(coRaw => {
@@ -1538,6 +1602,8 @@
                         bound: boundCode,
                         adult: adultFare,
                         faresList: fares,
+                        holidayFare: holidayFare,
+                        faresHolidayList: faresHoliday,
                         stopsMap: item.stops || null,
                         stopIds: stopArr,
                         orig: item.orig ? (item.orig.zh || '') : '',
@@ -1732,6 +1798,8 @@
                             isSpecial,
                             fare: (hkEntry && hkEntry.adult) ? hkEntry.adult : (fareInfo.adult !== '--' ? fareInfo.adult : '--'),
                             faresList: (hkEntry && hkEntry.faresList && hkEntry.faresList.length > 0) ? hkEntry.faresList : fareInfo.faresList,
+                            holidayFare: (hkEntry && hkEntry.holidayFare) ? hkEntry.holidayFare : fareInfo.holidayFare,
+                            faresHolidayList: (hkEntry && hkEntry.faresHolidayList && hkEntry.faresHolidayList.length > 0) ? hkEntry.faresHolidayList : fareInfo.faresHolidayList,
                             origin: origName,
                             originEn: origEn,
                             dest: destName,
@@ -1783,6 +1851,8 @@
                             isSpecial: isSpec,
                             fare: info.adult,
                             faresList: info.faresList,
+                            holidayFare: info.holidayFare || null,
+                            faresHolidayList: info.faresHolidayList || [],
                             origin: info.orig,
                             originEn: info.origEn || info.orig,
                             dest: info.dest,
@@ -1876,7 +1946,9 @@
                     adult: syncedAdult,
                     faresList: hasManualStops
                         ? HKBUS_FARE_OVERRIDES[overrideKey].stops
-                        : (hkMatch ? hkMatch.faresList : [])
+                        : (hkMatch ? hkMatch.faresList : []),
+                    holidayFare: hkMatch ? (hkMatch.holidayFare || null) : null,
+                    faresHolidayList: hkMatch ? (hkMatch.faresHolidayList || []) : []
                 };
             }
 
@@ -1889,17 +1961,33 @@
                 if (state.hkbusFareIndex[k]) {
                     return {
                         adult: state.hkbusFareIndex[k].adult,
-                        faresList: state.hkbusFareIndex[k].faresList || []
+                        faresList: state.hkbusFareIndex[k].faresList || [],
+                        holidayFare: state.hkbusFareIndex[k].holidayFare || null,
+                        faresHolidayList: state.hkbusFareIndex[k].faresHolidayList || []
                     };
                 }
             }
 
             const fb = FALLBACK_ROUTES.find(f => f.operator === operator && f.route === normRoute);
             if (fb) {
-                return { adult: fb.fare, faresList: fb.faresList || [] };
+                return {
+                    adult: fb.fare,
+                    faresList: fb.faresList || [],
+                    holidayFare: fb.holidayFare || null,
+                    faresHolidayList: fb.faresHolidayList || []
+                };
             }
 
-            return { adult: '--', faresList: [] };
+            return { adult: '--', faresList: [], holidayFare: null, faresHolidayList: [] };
+        }
+
+        function formatHolidayFareValue(rawHoliday, regularFare) {
+            if (rawHoliday == null || rawHoliday === '' || rawHoliday === '--') return null;
+            const hVal = parseFloat(rawHoliday);
+            if (isNaN(hVal) || hVal <= 0) return null;
+            const rVal = parseFloat(regularFare);
+            if (!isNaN(rVal) && Math.abs(hVal - rVal) < 0.05) return null;
+            return hVal.toFixed(1);
         }
 
         async function ensureRouteStopsLoaded(routeObj) {
@@ -1909,6 +1997,12 @@
             if (fareInfo.adult !== '--') {
                 routeObj.fare = fareInfo.adult;
                 routeObj.faresList = fareInfo.faresList;
+            }
+            if (!routeObj.holidayFare && fareInfo.holidayFare) {
+                routeObj.holidayFare = fareInfo.holidayFare;
+            }
+            if ((!routeObj.faresHolidayList || routeObj.faresHolidayList.length === 0) && fareInfo.faresHolidayList && fareInfo.faresHolidayList.length > 0) {
+                routeObj.faresHolidayList = fareInfo.faresHolidayList;
             }
 
             try {
@@ -1941,6 +2035,9 @@
                         }));
                         if (stops.length > 0 && stops[0].fare && stops[0].fare !== '--') {
                             routeObj.fare = stops[0].fare;
+                        }
+                        if (stops.length > 0 && stops[0].holidayFare) {
+                            routeObj.holidayFare = stops[0].holidayFare;
                         }
                         routeObj.stops = stops;
                         return stops;
@@ -1996,6 +2093,7 @@
                             const lat = st.latitude ? parseFloat(st.latitude) : null;
                             const lng = st.longitude ? parseFloat(st.longitude) : null;
                             const stopFare = (routeObj.faresList && routeObj.faresList[idx]) ? routeObj.faresList[idx] : routeObj.fare;
+                            const stopHolidayFare = (routeObj.faresHolidayList && routeObj.faresHolidayList[idx]) ? routeObj.faresHolidayList[idx] : (routeObj.holidayFare || null);
                             if (lat && lng) {
                                 state.nlbStopsList.push({
                                     stopId: sId,
@@ -2009,7 +2107,8 @@
                                     dest: routeObj.dest,
                                     destEn: routeObj.destEn,
                                     stopIdx: idx,
-                                    fare: stopFare
+                                    fare: stopFare,
+                                    holidayFare: stopHolidayFare
                                 });
                             }
                             return {
@@ -2019,7 +2118,8 @@
                                 nameEn: st.stopName_e || st.stopName_c || `NLB Stop #${idx + 1}`,
                                 lat,
                                 lng,
-                                fare: stopFare
+                                fare: stopFare,
+                                holidayFare: stopHolidayFare
                             };
                         });
                         if (stops.length > 0 && stops[0].fare && stops[0].fare !== '--') {
@@ -2053,6 +2153,7 @@
                     const stops = routeObj.hkbusStopIds.map((sId, idx) => {
                         const st = state.hkbusStopsMap[sId];
                         const stopFare = (routeObj.faresList && routeObj.faresList[idx]) ? routeObj.faresList[idx] : routeObj.fare;
+                        const stopHolidayFare = (routeObj.faresHolidayList && routeObj.faresHolidayList[idx]) ? routeObj.faresHolidayList[idx] : (routeObj.holidayFare || null);
                         return {
                             id: sId,
                             seq: idx + 1,
@@ -2060,7 +2161,8 @@
                             nameEn: st ? (st.nameEn || st.name) : `Stop #${idx + 1}`,
                             lat: st ? st.lat : null,
                             lng: st ? st.lng : null,
-                            fare: stopFare
+                            fare: stopFare,
+                            holidayFare: stopHolidayFare
                         };
                     });
                     if (stops.length > 0) {
@@ -2730,6 +2832,7 @@
         }
 
         function switchTab(tabName) {
+            resetAutoRefreshCountdown();
             if (state.currentRouteObj || !document.getElementById('view-route-detail').classList.contains('hidden')) {
                 closeRouteDetail();
             }
@@ -2898,6 +3001,9 @@
                         <div class="flex items-center gap-2 shrink-0 ml-2">
                             <div class="text-right">
                                 <div class="text-sm font-extrabold text-slate-800">$${tiers.adult}</div>
+                                ${r.operator === 'NLB' && formatHolidayFareValue(r.holidayFare, tiers.adult)
+                                    ? `<div class="text-[10.5px] font-bold text-amber-700">${t('fare_holiday')} $${formatHolidayFareValue(r.holidayFare, tiers.adult)}</div>`
+                                    : ''}
                             </div>
                             <i class="ph-bold ph-caret-right text-slate-300 text-base"></i>
                         </div>
@@ -2906,8 +3012,19 @@
             }).join('');
         }
 
-        function updateDetailHeaderFares(tiers) {
+        function updateDetailHeaderFares(tiers, holidayFareStr = null) {
             document.getElementById('detail-fare-adult').textContent = tiers.adult;
+            const holidayWrap = document.getElementById('detail-fare-holiday-wrap');
+            const holidaySpan = document.getElementById('detail-fare-holiday');
+            const validHoliday = formatHolidayFareValue(holidayFareStr, tiers.adult);
+            if (holidayWrap && holidaySpan) {
+                if (validHoliday) {
+                    holidaySpan.textContent = validHoliday;
+                    holidayWrap.classList.remove('hidden');
+                } else {
+                    holidayWrap.classList.add('hidden');
+                }
+            }
             const childWrap = document.getElementById('detail-fare-child-wrap');
             const seniorWrap = document.getElementById('detail-fare-senior-wrap');
             if (tiers.noConcession) {
@@ -3003,7 +3120,10 @@
             document.getElementById('detail-origin-name').textContent = getLocalizedText(routeObj.origin, routeObj.originEn);
 
             const tiers = calcFareTiers(routeObj.fare, routeObj.operator, routeObj.route);
-            updateDetailHeaderFares(tiers);
+            const initHoliday = routeObj.operator === 'NLB'
+                ? (routeObj.holidayFare || lookupAccurateFareInfo('NLB', routeObj.route, routeObj.bound).holidayFare)
+                : null;
+            updateDetailHeaderFares(tiers, initHoliday);
 
             document.getElementById('view-route-detail').classList.remove('hidden');
 
@@ -3022,7 +3142,10 @@
             }
 
             const updatedTiers = calcFareTiers(routeObj.fare, routeObj.operator, routeObj.route);
-            updateDetailHeaderFares(updatedTiers);
+            const updatedHoliday = routeObj.operator === 'NLB'
+                ? (routeObj.holidayFare || lookupAccurateFareInfo('NLB', routeObj.route, routeObj.bound).holidayFare)
+                : null;
+            updateDetailHeaderFares(updatedTiers, updatedHoliday);
 
             // 若由「附近車站」點擊進入，依該站的 stopId 或站名精準對齊站序（避免聯營路線如城巴/九巴 680、682 站序偏移）
             if (fromNearby && (targetStopIds.length > 0 || targetStopName)) {
@@ -3111,6 +3234,7 @@
         }
 
         async function refreshRouteDetailEtas() {
+            resetAutoRefreshCountdown();
             const icon = document.getElementById('detail-refresh-icon');
             icon.classList.add('animate-spin');
             if (state.currentRouteObj && state.expandedStopIdx >= 0) {
@@ -3134,6 +3258,12 @@
                 const isHighlighted = state.highlightedStopIdx === idx;
                 const isBookmarked = checkBookmarked(routeObj.id, idx);
                 const stopTiers = calcFareTiers(stop.fare || routeObj.fare, routeObj.operator, routeObj.route);
+                const stopHolidayFare = routeObj.operator === 'NLB'
+                    ? formatHolidayFareValue(
+                        stop.holidayFare || (routeObj.faresHolidayList && routeObj.faresHolidayList[idx]) || routeObj.holidayFare,
+                        stopTiers.adult
+                      )
+                    : null;
                 const stopDisplayName = getLocalizedText(stop.name, stop.nameEn);
 
                 const mapsUrl = (stop.lat && stop.lng)
@@ -3204,6 +3334,9 @@
                                     </div>
                                     <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                                         <span class="font-bold text-slate-700">${t('fare_adult')} $${stopTiers.adult}</span>
+                                        ${stopHolidayFare ? `<span class="text-amber-700 font-extrabold">• ${t('fare_holiday')} $${stopHolidayFare}</span>` : ''}
+                                        ${(!stopTiers.noConcession && !stopTiers.noChild && stopTiers.child != null) ? `<span>• ${t('fare_child')} $${stopTiers.child}</span>` : ''}
+                                        ${(!stopTiers.noConcession && stopTiers.senior != null) ? `<span class="text-emerald-700 font-bold">• ${t('fare_joyyou')} $${stopTiers.senior}</span>` : ''}
                                         ${distLabel ? `<span class="text-blue-600 font-bold ml-1">(${distLabel})</span>` : ''}
                                     </div>
                                 </div>
@@ -3508,7 +3641,8 @@
                             dest: ns.dest,
                             destEn: ns.destEn || ns.dest,
                             stopIdx: ns.stopIdx,
-                            fare: ns.fare
+                            fare: ns.fare,
+                            holidayFare: ns.holidayFare || null
                         };
                         if (existing && haversineDistance(existing.lat, existing.lng, normNs.lat, normNs.lng) <= 280) {
                             if (!existing.allStopIds.includes(ns.stopId)) {
@@ -3625,7 +3759,8 @@
                         destEn: (matchedRouteObj && matchedRouteObj.destEn) || info.destEn || info.dest || '',
                         origin: (matchedRouteObj && matchedRouteObj.origin) || info.orig || '',
                         originEn: (matchedRouteObj && matchedRouteObj.originEn) || info.origEn || info.orig || '',
-                        fare: info.adult
+                        fare: info.adult,
+                        holidayFare: info.holidayFare || null
                     };
 
                     if (info.stopsMap) {
@@ -3642,7 +3777,8 @@
                                         ...baseItem,
                                         stopIdx: idx,
                                         ctbStopId: opCode === 'CTB' ? sId : null,
-                                        fare: (info.faresList && info.faresList[idx]) ? info.faresList[idx] : info.adult
+                                        fare: (info.faresList && info.faresList[idx]) ? info.faresList[idx] : info.adult,
+                                        holidayFare: (info.faresHolidayList && info.faresHolidayList[idx]) ? info.faresHolidayList[idx] : (info.holidayFare || null)
                                     });
                                 });
                             }
@@ -3655,7 +3791,8 @@
                                         ...baseItem,
                                         stopIdx: idx,
                                         ctbStopId: opCode === 'CTB' ? sId : null,
-                                        fare: (info.faresList && info.faresList[idx]) ? info.faresList[idx] : info.adult
+                                        fare: (info.faresList && info.faresList[idx]) ? info.faresList[idx] : info.adult,
+                                        holidayFare: (info.faresHolidayList && info.faresHolidayList[idx]) ? info.faresHolidayList[idx] : (info.holidayFare || null)
                                     });
                                 });
                             }
@@ -3679,7 +3816,8 @@
                             originEn: r.originEn || r.origin || '',
                             stopIdx: sIdx,
                             ctbStopId: r.operator === 'CTB' ? s.id : null,
-                            fare: s.fare || r.fare
+                            fare: s.fare || r.fare,
+                            holidayFare: s.holidayFare || (r.faresHolidayList && r.faresHolidayList[sIdx]) || r.holidayFare || null
                         });
                     });
                 }
@@ -3852,6 +3990,13 @@
                     const validOrigin = (routeObj && routeObj.origin && String(routeObj.origin).trim() !== String(rt.dest || '').trim()) ? routeObj.origin : (rt.origin && String(rt.origin).trim() !== String(rt.dest || '').trim() ? rt.origin : '');
                     const validOriginEn = (routeObj && routeObj.originEn) || rt.originEn || validOrigin;
                     const originText = validOrigin ? `${t('from_origin')} ${getLocalizedText(validOrigin, validOriginEn)}` : opLabel;
+                    const rtHolidayFare = rt.operator === 'NLB'
+                        ? formatHolidayFareValue(
+                            rt.holidayFare || (routeObj && routeObj.faresHolidayList && routeObj.faresHolidayList[rt.stopIdx]) || (routeObj && routeObj.holidayFare) || lookupAccurateFareInfo('NLB', rt.route, rt.bound).holidayFare,
+                            tiers.adult
+                          )
+                        : null;
+                    const fareSuffix = rtHolidayFare ? `$${tiers.adult} (${t('fare_holiday')} $${rtHolidayFare})` : `$${tiers.adult}`;
 
                     return `
                         <div onclick="openRouteDetailById('${rt.routeId}', ${rt.stopIdx || 0}, true, '${encodeURIComponent(st.name)}', '${encodeURIComponent((st.allStopIds || [st.stopId]).join(','))}')" 
@@ -3872,7 +4017,7 @@
                                         <span class="font-bold text-slate-800 text-base truncate">${getLocalizedText(rt.dest, rt.destEn) || '總站'}</span>
                                     </div>
                                     <div class="text-xs text-slate-500 truncate mt-0.5">
-                                        ${originText} • $${tiers.adult}
+                                        ${originText} • ${fareSuffix}
                                     </div>
                                 </div>
                             </div>
@@ -4917,6 +5062,12 @@
                 const actualFare = (latestFareInfo.faresList && latestFareInfo.faresList[bm.stopIdx])
                     ? latestFareInfo.faresList[bm.stopIdx]
                     : (latestFareInfo.adult !== '--' ? latestFareInfo.adult : bm.fare);
+                const actualHolidayFare = bm.operator === 'NLB'
+                    ? formatHolidayFareValue(
+                        (latestFareInfo.faresHolidayList && latestFareInfo.faresHolidayList[bm.stopIdx]) || latestFareInfo.holidayFare || bm.holidayFare,
+                        actualFare
+                      )
+                    : null;
                 const tiers = calcFareTiers(actualFare, bm.operator, bm.route);
 
                 const matchedFullRoute = resolveRouteByIdFlexible(bm.routeId);
@@ -4954,6 +5105,9 @@
 
                         <div class="text-[11px] text-slate-500 mb-2 flex flex-wrap items-center gap-1.5">
                             <span class="font-bold text-slate-700">${t('fare_adult')} $${tiers.adult}</span>
+                            ${actualHolidayFare ? `<span class="text-amber-700 font-extrabold">• ${t('fare_holiday')} $${actualHolidayFare}</span>` : ''}
+                            ${(!tiers.noConcession && !tiers.noChild && tiers.child != null) ? `<span>• ${t('fare_child')} $${tiers.child}</span>` : ''}
+                            ${(!tiers.noConcession && tiers.senior != null) ? `<span class="text-emerald-700 font-bold">• ${t('fare_joyyou')} $${tiers.senior}</span>` : ''}
                         </div>
 
                         <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
@@ -4973,6 +5127,7 @@
         }
 
         async function refreshAllEtas() {
+            resetAutoRefreshCountdown();
             state.etaCache = {};
             showToast(state.lang === 'en' ? 'Refreshing all bookmarks...' : '正在向官方伺服器更新所有書籤 ETA...');
             await renderBookmarks();
@@ -5190,6 +5345,8 @@
                     destEn: (matchedObj && matchedObj.destEn) || info.destEn || info.dest || '',
                     adult: info.adult || '--',
                     faresList: info.faresList || [],
+                    holidayFare: info.holidayFare || null,
+                    faresHolidayList: info.faresHolidayList || [],
                     stopIds: info.stopIds
                 });
             }
@@ -5273,6 +5430,9 @@
 
                 if (boardHit && alightHit && boardHit.idx < alightHit.idx) {
                     const segFare = (leg.faresList && leg.faresList[boardHit.idx]) ? leg.faresList[boardHit.idx] : leg.adult;
+                    const segHolidayFare = leg.operator === 'NLB'
+                        ? ((leg.faresHolidayList && leg.faresHolidayList[boardHit.idx]) ? leg.faresHolidayList[boardHit.idx] : (leg.holidayFare || null))
+                        : null;
                     const stopCount = alightHit.idx - boardHit.idx;
                     const walkTotal = boardHit.dist + alightHit.dist;
                     const score = walkTotal * 1.6 + stopCount * 55 + scoreRoutePriority(leg.operator, leg.route);
@@ -5291,7 +5451,8 @@
                             alightStop: alightHit.stop,
                             alightWalk: alightHit.dist,
                             stopsCount: stopCount,
-                            fare: segFare
+                            fare: segFare,
+                            holidayFare: segHolidayFare
                         }
                     });
                 }
@@ -5442,6 +5603,7 @@
 
                 if (plan.type === 'DIRECT') {
                     const tiers = calcFareTiers(l1.fare, l1.operator, l1.route);
+                    const p2pHolidayFare = l1.operator === 'NLB' ? formatHolidayFareValue(l1.holidayFare, tiers.adult) : null;
                     const walkFromAlightUrl = `https://www.google.com/maps/dir/?api=1&origin=${l1.alightStop.lat},${l1.alightStop.lng}&destination=${destCoord.lat},${destCoord.lng}&travelmode=walking`;
                     const openL1Call = `openRouteDetailById('${l1.routeId}', ${l1.boardIdx}, true, '${encodeURIComponent(l1.boardStop.name)}', '${encodeURIComponent(l1.boardStop.id)}')`;
                     html += `
@@ -5454,6 +5616,7 @@
                                 </div>
                                 <div class="text-right shrink-0">
                                     <div class="text-sm font-black text-slate-800">$${tiers.adult}</div>
+                                    ${p2pHolidayFare ? `<div class="text-[10px] font-bold text-amber-700">${t('fare_holiday')} $${p2pHolidayFare}</div>` : ''}
                                     <div class="text-[10px] text-slate-400">${l1.stopsCount} ${t('stops_unit')}</div>
                                 </div>
                             </div>
@@ -5540,6 +5703,68 @@
         }
 
         // ==========================================
+        // 11B. 每 20 秒自動靜默更新實時到站時間 (ETA)
+        // ==========================================
+        function updateAutoRefreshBadge() {
+            const el = document.getElementById('auto-refresh-status');
+            if (!el) return;
+            const sec = state.autoRefreshRemaining;
+            el.textContent = `${sec}s`;
+        }
+
+        function resetAutoRefreshCountdown() {
+            state.autoRefreshRemaining = state.autoRefreshIntervalSec;
+            updateAutoRefreshBadge();
+        }
+
+        async function triggerSilentAutoRefresh() {
+            if (document.hidden) return;
+            // 清除過期 ETA 快取以取得最新班次
+            state.etaCache = {};
+
+            // 1. 若正在查看路線詳情頁，靜默更新展開站點的實時 ETA（不顯示彈窗干擾操作）
+            if (state.currentRouteObj && !document.getElementById('view-route-detail').classList.contains('hidden')) {
+                if (state.expandedStopIdx >= 0) {
+                    await fetchRealStopEtas(state.currentRouteObj, state.expandedStopIdx, true);
+                }
+                await renderDetailStops();
+                return;
+            }
+
+            // 2. 依目前所在分頁執行對應背景更新
+            if (state.activeTab === 'nearby' && state.userGPS) {
+                await renderNearbyStops();
+            } else if (state.activeTab === 'bookmarks' && state.bookmarks.length > 0) {
+                await renderBookmarks();
+            }
+        }
+
+        function startAutoRefreshLoop() {
+            if (state.autoRefreshTimerId) {
+                clearInterval(state.autoRefreshTimerId);
+            }
+            resetAutoRefreshCountdown();
+            state.autoRefreshTimerId = setInterval(async () => {
+                if (document.hidden) return;
+                state.autoRefreshRemaining -= 1;
+                if (state.autoRefreshRemaining <= 0) {
+                    state.autoRefreshRemaining = state.autoRefreshIntervalSec;
+                    updateAutoRefreshBadge();
+                    await triggerSilentAutoRefresh();
+                } else {
+                    updateAutoRefreshBadge();
+                }
+            }, 1000);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                resetAutoRefreshCountdown();
+                triggerSilentAutoRefresh();
+            }
+        });
+
+        // ==========================================
         // 12. 應用程式初始化
         // ==========================================
         window.addEventListener('DOMContentLoaded', async () => {
@@ -5553,6 +5778,9 @@
 
             // 預設進入「附近車站」頁籤並自動啟動 GPS
             switchTab('nearby');
+
+            // 啟動每 20 秒自動更新實時到站時間
+            startAutoRefreshLoop();
 
             // 背景靜默同步最新 hkbus.app 車費庫與五大營辦商路線資料
             syncLiveTransitDatabases();
