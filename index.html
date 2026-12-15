@@ -1267,6 +1267,39 @@
                     </div>
                 </div>
 
+                <!-- 落車按鈴音效與振動 ON/OFF 設定區 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <i class="ph-bold ph-bell-ringing text-base text-red-600"></i> <span data-i18n="bell_alert_setting_label">落車按鈴提示效果</span>
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <!-- 鈴鐘音效 ON/OFF -->
+                        <div class="bg-white border border-slate-200/80 rounded-xl px-2.5 py-2 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                <i class="ph-fill ph-speaker-high text-amber-500 text-sm"></i>
+                                <span data-i18n="bell_sound_label">鈴鐘音效</span>
+                            </span>
+                            <button type="button" id="toggle-bell-sound-btn" onclick="toggleBellSoundSetting()"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-black transition bg-emerald-500 text-white shadow-xs">
+                                ON
+                            </button>
+                        </div>
+                        <!-- 振動效果 ON/OFF -->
+                        <div class="bg-white border border-slate-200/80 rounded-xl px-2.5 py-2 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                <i class="ph-fill ph-vibrate text-blue-500 text-sm"></i>
+                                <span data-i18n="bell_vibrate_label">手機振動</span>
+                            </span>
+                            <button type="button" id="toggle-bell-vibrate-btn" onclick="toggleBellVibrateSetting()"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-black transition bg-emerald-500 text-white shadow-xs">
+                                ON
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 字體大小調節滑桿 -->
                 <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-4">
                     <div class="flex items-center justify-between mb-2">
@@ -1370,6 +1403,9 @@
                 settings_title: '顯示與實時數據設定',
                 lang_setting_label: '介面語言 / Language',
                 startup_page_label: '打開網頁預設頁面',
+                bell_alert_setting_label: '落車按鈴提示效果',
+                bell_sound_label: '鈴鐘音效',
+                bell_vibrate_label: '手機振動',
                 font_setting_label: '介面字體大小調節',
                 data_source_title: '官方開放數據 & hkbus.app 車費同步',
                 data_source_desc: '已串接 hkbus.app 完整路線及逐站分段車費庫，以及九巴、龍運、城巴、嶼巴、專線小巴與港鐵巴士（接駁巴士）官方實時到站 API。',
@@ -1448,6 +1484,9 @@
                 settings_title: 'Display & Data Settings',
                 lang_setting_label: 'Language / 介面語言',
                 startup_page_label: 'Default Startup Page',
+                bell_alert_setting_label: 'Alighting Bell Effects',
+                bell_sound_label: 'Bell Sound',
+                bell_vibrate_label: 'Vibration',
                 font_setting_label: 'Interface Font Size',
                 data_source_title: 'Open Data & hkbus.app Fare Sync',
                 data_source_desc: 'Connected to hkbus.app section fare database and official real-time ETA APIs for KMB, LWB, Citybus, NLB, GMB & MTR Bus.',
@@ -2013,6 +2052,8 @@
             alightBell: null,
             alightWatchId: null,
             alightIntervalId: null,
+            bellSoundEnabled: localStorage.getItem('hk_transit_bell_sound') !== 'false',
+            bellVibrateEnabled: localStorage.getItem('hk_transit_bell_vibrate') !== 'false',
             bookmarks: JSON.parse(localStorage.getItem('hk_transit_bookmarks_v2') || '[]'),
             savedPresets: JSON.parse(localStorage.getItem('hk_transit_saved_presets_v1') || '[]')
         };
@@ -5512,11 +5553,81 @@
             if (state.activeTab === 'bookmarks') renderBookmarks();
         }
 
-        function playBellChime() {
+        function ensureBellAudioUnlocked() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
+                if (!AudioCtx) return null;
+                if (!window._sharedBellAudioCtx) {
+                    window._sharedBellAudioCtx = new AudioCtx();
+                }
+                if (window._sharedBellAudioCtx.state === 'suspended') {
+                    window._sharedBellAudioCtx.resume().catch(() => {});
+                }
+                return window._sharedBellAudioCtx;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateBellAlertSettingButtons() {
+            const soundBtn = document.getElementById('toggle-bell-sound-btn');
+            const vibBtn = document.getElementById('toggle-bell-vibrate-btn');
+            if (soundBtn) {
+                if (state.bellSoundEnabled) {
+                    soundBtn.textContent = 'ON';
+                    soundBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-black transition bg-emerald-500 text-white shadow-xs';
+                } else {
+                    soundBtn.textContent = 'OFF';
+                    soundBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-black transition bg-slate-200 text-slate-500';
+                }
+            }
+            if (vibBtn) {
+                if (state.bellVibrateEnabled) {
+                    vibBtn.textContent = 'ON';
+                    vibBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-black transition bg-emerald-500 text-white shadow-xs';
+                } else {
+                    vibBtn.textContent = 'OFF';
+                    vibBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-black transition bg-slate-200 text-slate-500';
+                }
+            }
+        }
+
+        function toggleBellSoundSetting() {
+            state.bellSoundEnabled = !state.bellSoundEnabled;
+            localStorage.setItem('hk_transit_bell_sound', state.bellSoundEnabled ? 'true' : 'false');
+            updateBellAlertSettingButtons();
+            if (state.bellSoundEnabled) {
+                ensureBellAudioUnlocked();
+                playBellChime(true);
+            }
+            showToast(
+                state.lang === 'en'
+                    ? `Bell sound: ${state.bellSoundEnabled ? 'ON' : 'OFF'}`
+                    : `鈴鐘音效已設為 ${state.bellSoundEnabled ? 'ON' : 'OFF'}`
+            );
+        }
+
+        function toggleBellVibrateSetting() {
+            state.bellVibrateEnabled = !state.bellVibrateEnabled;
+            localStorage.setItem('hk_transit_bell_vibrate', state.bellVibrateEnabled ? 'true' : 'false');
+            updateBellAlertSettingButtons();
+            if (state.bellVibrateEnabled) {
+                triggerPhoneVibration([150, 70, 180], true);
+            } else {
+                stopAlightVibrationAlert();
+            }
+            showToast(
+                state.lang === 'en'
+                    ? `Vibration: ${state.bellVibrateEnabled ? 'ON' : 'OFF'}`
+                    : `振動效果已設為 ${state.bellVibrateEnabled ? 'ON' : 'OFF'}`
+            );
+        }
+
+        function playBellChime(forceTest = false) {
+            if (!forceTest && !state.bellSoundEnabled) return;
+            try {
+                const ctx = ensureBellAudioUnlocked();
+                if (!ctx) return;
                 const now = ctx.currentTime;
                 [880, 1174.66].forEach((freq, i) => {
                     const osc = ctx.createOscillator();
@@ -5524,7 +5635,7 @@
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(freq, now + i * 0.22);
                     gain.gain.setValueAtTime(0.001, now + i * 0.22);
-                    gain.gain.exponentialRampToValueAtTime(0.28, now + i * 0.22 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.32, now + i * 0.22 + 0.03);
                     gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 0.65);
                     osc.connect(gain);
                     gain.connect(ctx.destination);
@@ -5552,21 +5663,53 @@
 
         let alightVibrateLoopId = null;
 
-        function triggerPhoneVibration(pattern = [450, 180, 450, 180, 650]) {
+        // 支援 iOS 17.4+ Safari 原生 <input type="checkbox" switch> Taptic 觸覺馬達回饋
+        function triggerIosSwitchHaptic() {
+            try {
+                if (!document.body) return;
+                const label = document.createElement('label');
+                label.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.setAttribute('switch', '');
+                label.appendChild(input);
+                document.body.appendChild(label);
+                label.click();
+                setTimeout(() => {
+                    try { label.remove(); } catch (e) {}
+                }, 60);
+            } catch (e) {}
+        }
+
+        function triggerPhoneVibration(pattern = [450, 180, 450, 180, 650], forceTest = false) {
+            if (!forceTest && !state.bellVibrateEnabled) return;
+            let didStandardVibrate = false;
             if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
                 try {
-                    navigator.vibrate(pattern);
+                    didStandardVibrate = Boolean(navigator.vibrate(pattern));
                 } catch (e) {}
+            }
+            if (!didStandardVibrate) {
+                triggerIosSwitchHaptic();
+                const pulses = Array.isArray(pattern) ? Math.min(3, Math.ceil(pattern.length / 2)) : 1;
+                for (let i = 1; i < pulses; i++) {
+                    setTimeout(() => triggerIosSwitchHaptic(), i * 240);
+                }
             }
         }
 
         function startAlightVibrationAlert() {
             stopAlightVibrationAlert();
+            if (!state.bellVibrateEnabled) return;
             const pattern = [500, 200, 500, 200, 700];
             triggerPhoneVibration(pattern);
             alightVibrateLoopId = setInterval(() => {
+                if (!state.bellVibrateEnabled) {
+                    stopAlightVibrationAlert();
+                    return;
+                }
                 triggerPhoneVibration(pattern);
-            }, 2600);
+            }, 2400);
         }
 
         function stopAlightVibrationAlert() {
@@ -6565,6 +6708,9 @@
             // 優先從瀏覽器 IndexedDB 秒載本地靜態車站與路線快取（0 網絡延遲）
             await hydrateStaticDBFromCache();
             renderRouteList();
+
+            // 初始化鈴鐘音效與振動開關狀態
+            updateBellAlertSettingButtons();
 
             // 根據設定進入預設起始頁籤（預設為「附近車站」）
             updateStartupPageButtons();
