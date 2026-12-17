@@ -530,6 +530,30 @@
         input[type="range"] {
             accent-color: #E31E24;
         }
+
+        /* iPhone 適配：震動 / 視覺閃爍與輕微抖動提醒 */
+        @keyframes appVisualAlertFlash {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), inset 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+            20%, 60% {
+                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.85), inset 0 0 28px rgba(245, 158, 11, 0.55);
+            }
+            40%, 80% {
+                box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.65), inset 0 0 12px rgba(239, 68, 68, 0.25);
+            }
+        }
+        @keyframes appVisualAlertShake {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-3px); }
+            30%, 60%, 90% { transform: translateX(3px); }
+        }
+        .visual-alert-active {
+            animation: appVisualAlertFlash 0.9s ease-in-out infinite, appVisualAlertShake 0.45s ease-in-out 2;
+        }
+        .visual-alert-pulse-once {
+            animation: appVisualAlertFlash 0.75s ease-in-out 1, appVisualAlertShake 0.35s ease-in-out 1;
+        }
     </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-0 sm:p-4 bg-slate-900 text-slate-800">
@@ -1311,10 +1335,14 @@
                                     class="vib-mode-btn flex-1 py-1 px-1.5 rounded-md text-[10px] font-bold transition text-slate-600" data-i18n="vib_strong">強烈</button>
                         </div>
                         <button type="button" onclick="testBellVibrationEffect()"
-                                class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition shrink-0 flex items-center gap-0.5">
+                                class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition shrink-0 flex items-center gap-0.5 active:scale-95">
                             <i class="ph-bold ph-vibrate"></i>
                             <span data-i18n="vib_test_btn">測試</span>
                         </button>
+                    </div>
+                    <div class="text-[10px] text-slate-500 px-1 leading-tight flex items-start gap-1">
+                        <i class="ph-fill ph-info text-blue-500 text-xs shrink-0 mt-0.5"></i>
+                        <span data-i18n="ios_vib_note">iPhone Safari 限制網頁連續震動，已自動適配 Taptic 觸覺回饋與螢幕紅框閃爍提醒。</span>
                     </div>
                     <!-- 20款按鈴鈴聲選擇與試聽 -->
                     <div id="ringtone-select-row" class="bg-white border border-slate-200/80 rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5">
@@ -1443,6 +1471,7 @@
                 vib_standard: '標準',
                 vib_strong: '強烈',
                 vib_test_btn: '測試',
+                ios_vib_note: 'iPhone Safari 限制網頁連續震動，已自動適配 Taptic 觸覺回饋與螢幕紅框閃爍提醒。',
                 font_setting_label: '介面字體大小調節',
                 data_source_title: '官方開放數據 & hkbus.app 車費同步',
                 data_source_desc: '已串接 hkbus.app 完整路線及逐站分段車費庫，以及九巴、龍運、城巴、嶼巴、專線小巴與港鐵巴士（接駁巴士）官方實時到站 API。',
@@ -1531,6 +1560,7 @@
                 vib_standard: 'Standard',
                 vib_strong: 'Strong',
                 vib_test_btn: 'Test',
+                ios_vib_note: 'iPhone Safari limits web vibration; adapted with Taptic haptic & screen flash alert.',
                 font_setting_label: 'Interface Font Size',
                 data_source_title: 'Open Data & hkbus.app Fare Sync',
                 data_source_desc: 'Connected to hkbus.app section fare database and official real-time ETA APIs for KMB, LWB, Citybus, NLB, GMB & MTR Bus.',
@@ -5705,10 +5735,11 @@
         function testBellVibrationEffect() {
             const cfg = getBellVibrationConfig();
             triggerPhoneVibration(cfg.alertPattern, true);
+            const hasVibrateApi = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
             showToast(
                 state.lang === 'en'
-                    ? 'Testing phone vibration pattern...'
-                    : '正在測試手機震動效果...'
+                    ? (hasVibrateApi ? 'Testing vibration & visual flash...' : 'Testing iPhone Taptic & screen flash...')
+                    : (hasVibrateApi ? '正在測試震動與螢幕閃爍提醒...' : '正在測試 iPhone 觸覺回饋與螢幕閃爍提醒...')
             );
         }
 
@@ -5873,6 +5904,29 @@
 
 
 
+        function triggerVisualAlert(loop = false) {
+            const shell = document.getElementById('app-shell');
+            const modal = document.getElementById('alight-alert-modal');
+            const targets = [shell, modal].filter(Boolean);
+            targets.forEach(el => {
+                el.classList.remove('visual-alert-pulse-once', 'visual-alert-active');
+                void el.offsetWidth; // trigger reflow
+                if (loop) {
+                    el.classList.add('visual-alert-active');
+                } else {
+                    el.classList.add('visual-alert-pulse-once');
+                    setTimeout(() => el.classList.remove('visual-alert-pulse-once'), 800);
+                }
+            });
+        }
+
+        function stopVisualAlert() {
+            const shell = document.getElementById('app-shell');
+            const modal = document.getElementById('alight-alert-modal');
+            if (shell) shell.classList.remove('visual-alert-active', 'visual-alert-pulse-once');
+            if (modal) modal.classList.remove('visual-alert-active', 'visual-alert-pulse-once');
+        }
+
         function triggerPhoneVibration(pattern = null, forceTest = false) {
             if (!forceTest && !state.bellVibrateEnabled) return;
             const cfg = getBellVibrationConfig();
@@ -5896,13 +5950,15 @@
                     pendingVibrateTimeouts.push(tid);
                 }
             }
-
-
+            if (forceTest) {
+                triggerVisualAlert(false);
+            }
         }
 
         function startAlightVibrationAlert() {
             stopAlightVibrationAlert();
             if (!state.bellVibrateEnabled) return;
+            triggerVisualAlert(true);
             const cfg = getBellVibrationConfig();
             triggerPhoneVibration(cfg.alertPattern);
             alightVibrateLoopId = setInterval(() => {
@@ -5917,6 +5973,7 @@
 
         function stopAlightVibrationAlert() {
             clearPendingVibrateTimeouts();
+            stopVisualAlert();
             if (alightVibrateLoopId !== null) {
                 clearInterval(alightVibrateLoopId);
                 alightVibrateLoopId = null;
