@@ -115,18 +115,7 @@
             display: inline-block;
             animation: bellRing 1.4s infinite ease-in-out;
         }
-        @keyframes phoneVibrateShake {
-            0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-            15% { transform: translate3d(-4px, 0, 0) rotate(-0.6deg); }
-            30% { transform: translate3d(4px, 0, 0) rotate(0.6deg); }
-            45% { transform: translate3d(-4px, 0, 0) rotate(-0.5deg); }
-            60% { transform: translate3d(4px, 0, 0) rotate(0.5deg); }
-            75% { transform: translate3d(-2px, 0, 0) rotate(-0.3deg); }
-            90% { transform: translate3d(2px, 0, 0) rotate(0.3deg); }
-        }
-        .phone-vibrate-shake {
-            animation: phoneVibrateShake 0.36s ease-in-out 2;
-        }
+
         /* 頂部標題列 2D 車隊（22秒完整循環：巴士／小巴整架車由左邊駛進畫面，小乘客看到車輛駛近開始高舉手臂揮手截車，車輛較慢速平穩駛到車站牌左邊停定開門接載乘客） */
         @keyframes vehicleParadeBus1 {
             0%, 7.5% {
@@ -1327,6 +1316,18 @@
                             <span data-i18n="vib_test_btn">測試</span>
                         </button>
                     </div>
+                    <!-- 20款按鈴鈴聲選擇與試聽 -->
+                    <div id="ringtone-select-row" class="bg-white border border-slate-200/80 rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5">
+                        <span class="text-[11px] font-bold text-slate-600 shrink-0" data-i18n="ringtone_label">按鈴鈴聲（20款）：</span>
+                        <select id="bell-ringtone-select" onchange="setBellRingtone(this.value)"
+                                class="flex-1 min-w-0 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-amber-400">
+                        </select>
+                        <button type="button" onclick="testBellRingtoneEffect()"
+                                class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition shrink-0 flex items-center gap-0.5">
+                            <i class="ph-bold ph-play"></i>
+                            <span data-i18n="ringtone_test_btn">試聽</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 字體大小調節滑桿 -->
@@ -1434,6 +1435,8 @@
                 startup_page_label: '打開網頁預設頁面',
                 bell_alert_setting_label: '落車按鈴提示效果',
                 bell_sound_label: '按鈴音效',
+                ringtone_label: '按鈴鈴聲（20款）：',
+                ringtone_test_btn: '試聽',
                 bell_vibrate_label: '手機震動',
                 vibrate_mode_label: '震動節奏：',
                 vib_gentle: '輕柔',
@@ -1520,6 +1523,8 @@
                 startup_page_label: 'Default Startup Page',
                 bell_alert_setting_label: 'Alighting Bell Effects',
                 bell_sound_label: 'Bell Sound',
+                ringtone_label: 'Bell Ringtone (20):',
+                ringtone_test_btn: 'Play',
                 bell_vibrate_label: 'Vibration',
                 vibrate_mode_label: 'Pattern:',
                 vib_gentle: 'Gentle',
@@ -2094,6 +2099,7 @@
             bellSoundEnabled: localStorage.getItem('hk_transit_bell_sound') !== 'false',
             bellVibrateEnabled: localStorage.getItem('hk_transit_bell_vibrate') !== 'false',
             bellVibrateMode: localStorage.getItem('hk_transit_bell_vibrate_mode') || 'standard',
+            bellRingtone: localStorage.getItem('hk_transit_bell_ringtone') || 'classic_ding_dong',
             bookmarks: JSON.parse(localStorage.getItem('hk_transit_bookmarks_v2') || '[]'),
             savedPresets: JSON.parse(localStorage.getItem('hk_transit_saved_presets_v1') || '[]')
         };
@@ -5635,6 +5641,12 @@
                 modeRow.classList.toggle('opacity-45', !state.bellVibrateEnabled);
                 modeRow.classList.toggle('pointer-events-none', !state.bellVibrateEnabled);
             }
+            const ringRow = document.getElementById('ringtone-select-row');
+            if (ringRow) {
+                ringRow.classList.toggle('opacity-45', !state.bellSoundEnabled);
+                ringRow.classList.toggle('pointer-events-none', !state.bellSoundEnabled);
+            }
+            populateRingtoneSelectOptions();
             document.querySelectorAll('.vib-mode-btn').forEach(btn => {
                 const isSelected = btn.dataset.vibMode === (state.bellVibrateMode || 'standard');
                 btn.className = isSelected
@@ -5732,24 +5744,85 @@
             );
         }
 
+        const BELL_RINGTONES = [
+            { id: 'classic_ding_dong', nameZh: '1. 經典叮咚 (巴士鐘)', nameEn: '1. Classic Ding-Dong', type: 'sine', notes: [[880, 0, 0.45, 0.34], [659.25, 0.26, 0.65, 0.34]] },
+            { id: 'hk_bus_bell', nameZh: '2. 香港巴士按鈴', nameEn: '2. HK Bus Stop Bell', type: 'triangle', notes: [[1318.5, 0, 0.28, 0.36], [1318.5, 0.22, 0.35, 0.36]] },
+            { id: 'mtr_chime', nameZh: '3. 港鐵關門提示', nameEn: '3. MTR Chime', type: 'sine', notes: [[1046.5, 0, 0.14, 0.3], [1046.5, 0.16, 0.14, 0.3], [1046.5, 0.32, 0.18, 0.3]] },
+            { id: 'clear_high', nameZh: '4. 清脆高音叮', nameEn: '4. Crisp High Ping', type: 'sine', notes: [[1567.98, 0, 0.55, 0.3]] },
+            { id: 'double_ding', nameZh: '5. 雙響清脆鈴', nameEn: '5. Double Crisp Ding', type: 'sine', notes: [[1174.66, 0, 0.22, 0.32], [1174.66, 0.18, 0.42, 0.32]] },
+            { id: 'triple_bell', nameZh: '6. 三連音提醒', nameEn: '6. Triple Alert', type: 'sine', notes: [[880, 0, 0.15, 0.3], [1108.73, 0.14, 0.15, 0.3], [1318.5, 0.28, 0.38, 0.32]] },
+            { id: 'ascending_chime', nameZh: '7. 上升和弦鐘', nameEn: '7. Ascending Chime', type: 'triangle', notes: [[523.25, 0, 0.22, 0.28], [659.25, 0.15, 0.22, 0.3], [783.99, 0.30, 0.22, 0.32], [1046.5, 0.45, 0.5, 0.34]] },
+            { id: 'descending_chime', nameZh: '8. 下降柔和鐘', nameEn: '8. Descending Chime', type: 'sine', notes: [[1046.5, 0, 0.22, 0.3], [783.99, 0.16, 0.22, 0.28], [659.25, 0.32, 0.45, 0.28]] },
+            { id: 'warm_gong', nameZh: '9. 溫潤銅鑼音', nameEn: '9. Warm Gong', type: 'sine', notes: [[392.0, 0, 0.9, 0.38], [587.33, 0, 0.7, 0.2]] },
+            { id: 'music_box', nameZh: '10. 八音盒旋律', nameEn: '10. Music Box', type: 'sine', notes: [[1318.5, 0, 0.24, 0.26], [1567.98, 0.18, 0.24, 0.26], [1318.5, 0.36, 0.24, 0.26], [1046.5, 0.54, 0.45, 0.28]] },
+            { id: 'airport_chime', nameZh: '11. 機場廣播前奏', nameEn: '11. Airport Broadcast', type: 'sine', notes: [[659.25, 0, 0.32, 0.3], [523.25, 0.24, 0.32, 0.3], [783.99, 0.48, 0.55, 0.32]] },
+            { id: 'tram_bell', nameZh: '12. 香港叮叮電車', nameEn: '12. HK Tram Bell', type: 'triangle', notes: [[1480, 0, 0.16, 0.34], [1480, 0.14, 0.16, 0.34], [1480, 0.36, 0.2, 0.34]] },
+            { id: 'ferry_horn', nameZh: '13. 柔和提示號', nameEn: '13. Soft Horn', type: 'triangle', notes: [[440, 0, 0.35, 0.26], [554.37, 0, 0.35, 0.2]] },
+            { id: 'digital_beep', nameZh: '14. 數碼嗶嗶聲', nameEn: '14. Digital Beep', type: 'square', notes: [[1200, 0, 0.1, 0.16], [1200, 0.14, 0.1, 0.16]] },
+            { id: 'urgent_pulse', nameZh: '15. 急促落車提醒', nameEn: '15. Urgent Pulse', type: 'sawtooth', notes: [[987.77, 0, 0.11, 0.18], [1318.5, 0.13, 0.11, 0.18], [987.77, 0.26, 0.11, 0.18], [1318.5, 0.39, 0.2, 0.2]] },
+            { id: 'crystal_drop', nameZh: '16. 水晶露珠音', nameEn: '16. Crystal Drop', type: 'sine', notes: [[1760, 0, 0.2, 0.26], [2093, 0.12, 0.35, 0.24]] },
+            { id: 'marimba_tap', nameZh: '17. 木琴輕敲', nameEn: '17. Marimba Tap', type: 'triangle', notes: [[523.25, 0, 0.16, 0.32], [659.25, 0.12, 0.16, 0.32], [783.99, 0.24, 0.28, 0.32]] },
+            { id: 'radar_sonar', nameZh: '18. 聲納脈衝', nameEn: '18. Sonar Pulse', type: 'sine', notes: [[932.33, 0, 0.45, 0.3], [932.33, 0.38, 0.45, 0.22]] },
+            { id: 'bright_chord', nameZh: '19. 明亮大三和弦', nameEn: '19. Bright Chord', type: 'triangle', notes: [[523.25, 0, 0.65, 0.24], [659.25, 0.04, 0.62, 0.22], [783.99, 0.08, 0.58, 0.22]] },
+            { id: 'gentle_lullaby', nameZh: '20. 輕柔晚安鈴', nameEn: '20. Gentle Chime', type: 'sine', notes: [[698.46, 0, 0.35, 0.26], [880, 0.22, 0.35, 0.26], [1046.5, 0.44, 0.55, 0.28]] }
+        ];
+
+        function populateRingtoneSelectOptions() {
+            const sel = document.getElementById('bell-ringtone-select');
+            if (!sel) return;
+            const currentId = state.bellRingtone || 'classic_ding_dong';
+            sel.innerHTML = BELL_RINGTONES.map(r => {
+                const label = state.lang === 'en' ? r.nameEn : r.nameZh;
+                return `<option value="${r.id}" ${r.id === currentId ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+        }
+
+        function setBellRingtone(ringtoneId) {
+            state.bellRingtone = ringtoneId;
+            localStorage.setItem('hk_transit_bell_ringtone', ringtoneId);
+            if (state.bellSoundEnabled) {
+                ensureBellAudioUnlocked();
+                playBellChime(true);
+            }
+            const found = BELL_RINGTONES.find(r => r.id === ringtoneId);
+            if (found) {
+                showToast(
+                    state.lang === 'en'
+                        ? `Ringtone: ${found.nameEn}`
+                        : `按鈴鈴聲已設為「${found.nameZh}」`
+                );
+            }
+        }
+
+        function testBellRingtoneEffect() {
+            ensureBellAudioUnlocked();
+            playBellChime(true);
+            showToast(
+                state.lang === 'en'
+                    ? 'Playing selected ringtone...'
+                    : '正在試聽所選鈴聲...'
+            );
+        }
+
         function playBellChime(forceTest = false) {
             if (!forceTest && !state.bellSoundEnabled) return;
             try {
                 const ctx = ensureBellAudioUnlocked();
                 if (!ctx) return;
+                const selected = BELL_RINGTONES.find(r => r.id === state.bellRingtone) || BELL_RINGTONES[0];
                 const now = ctx.currentTime;
-                [880, 1174.66].forEach((freq, i) => {
+                selected.notes.forEach(([freq, offset, dur, peak]) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(freq, now + i * 0.22);
-                    gain.gain.setValueAtTime(0.001, now + i * 0.22);
-                    gain.gain.exponentialRampToValueAtTime(0.32, now + i * 0.22 + 0.03);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 0.65);
+                    osc.type = selected.type || 'sine';
+                    osc.frequency.setValueAtTime(freq, now + offset);
+                    gain.gain.setValueAtTime(0.001, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(peak || 0.3, now + offset + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
                     osc.connect(gain);
                     gain.connect(ctx.destination);
-                    osc.start(now + i * 0.22);
-                    osc.stop(now + i * 0.22 + 0.7);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + dur + 0.05);
                 });
             } catch (e) {}
         }
@@ -5798,18 +5871,7 @@
             } catch (e) {}
         }
 
-        function triggerVisualScreenShake() {
-            try {
-                const shell = document.getElementById('app-shell');
-                if (!shell) return;
-                shell.classList.remove('phone-vibrate-shake');
-                void shell.offsetWidth;
-                shell.classList.add('phone-vibrate-shake');
-                setTimeout(() => {
-                    shell.classList.remove('phone-vibrate-shake');
-                }, 760);
-            } catch (e) {}
-        }
+
 
         function triggerPhoneVibration(pattern = null, forceTest = false) {
             if (!forceTest && !state.bellVibrateEnabled) return;
@@ -5835,10 +5897,7 @@
                 }
             }
 
-            // 同步觸發畫面微震動畫提示，確保靜音或網頁限制震動時仍有清晰體感回饋
-            if (Array.isArray(activePattern) && activePattern.length >= 3) {
-                triggerVisualScreenShake();
-            }
+
         }
 
         function startAlightVibrationAlert() {
